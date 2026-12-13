@@ -376,7 +376,7 @@ Scope & Configuration & KnownAcc $\uparrow$ & XModErr $\downarrow$ & RogueAUC $\
 \bottomrule
 \end{{tabular}}
 \par\vspace{{1pt}}
-{{\footnotesize Pooled over 3 seeds $\times$ 5 folds. All DroneRFb-DIR cells share the cosine-energy head and geometric bridge.}}
+{{\footnotesize Pooled over 3 seeds $\times$ 5 folds; text differences follow displayed 4-decimal values. All DroneRFb-DIR cells share the cosine-energy head and geometric bridge.}}
 \end{{table*}}
 """
     (OUT_DIR / "tab5_ablation.tex").write_text(tex, encoding="utf-8")
@@ -423,7 +423,7 @@ Audit & Representation & Metric A & Metric B \\
 \bottomrule
 \end{{tabular}}
 \par\vspace{{1pt}}
-{{\footnotesize Mean$\pm$SD over 15 DRFF-R2 checkpoints. Metric A/B: Linear vs.\ RBF HSIC; Linear vs.\ 2-layer MLP model probe; worst-case brother angular margin ($\theta_{{\min}}$) vs.\ 1-NN rogue AUROC; scalar ($+5$~dB, $37^\circ$) vs.\ widely-linear ($+5$~dB, $10^\circ$) drift. *Paired Wilcoxon $p < 10^{{-3}}$ (15/15 checkpoints for $\theta_{{\min}}$; 5/5 folds for HSIC).}}
+{{\footnotesize Mean$\pm$SD over 5 folds $\times$ 3 seeds on DRFF-R2. Metric A/B: Linear vs.\ RBF HSIC; Linear vs.\ 2-layer MLP model probe; worst-case brother angular margin ($\theta_{{\min}}$) vs.\ intra-model nearest-neighbor rogue AUROC; scalar ($+5$~dB, $37^\circ$) vs.\ widely-linear ($+5$~dB, $10^\circ$) drift. *Independent fold-level ($n{{=}}5$) paired $t$-test $p < 0.05$ with 5/5 fold directional agreement.}}
 \end{{table}}
 """
     (OUT_DIR / "tab6_disentangle.tex").write_text(tex, encoding="utf-8")
