@@ -39,6 +39,7 @@ ALL_METHODS = (
     "naive_cascade",
     "naive_cascade_plus",
     "mc_late_fusion",
+    "mc_joint_routing",
 )
 
 
@@ -925,6 +926,81 @@ class MCLateFusionBaseline(NaiveCascadePlusBaseline):
         }
 
 
+class MCJointRoutingBaseline(NaiveCascadePlusBaseline):
+    """Matched-Cascade + Joint Soft Top-2 Routing Control (ZERO MOSD, ZERO HSIC, ZERO Bridge).
+
+    Identical training and raw hardware encoder to Matched-Cascade, while replacing
+    hard Stage-1-only routing with OrthoHier-OSR's exact joint protocol-hardware posterior
+    and soft Top-2 routing at inference time.
+    """
+
+    def __init__(self, *args, proto_temp: float = 0.15, top_k_soft: int = 2, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.proto_temp = float(proto_temp)
+        self.top_k_soft = int(top_k_soft)
+
+    @torch.no_grad()
+    def score_recording(self, windows_iq: torch.Tensor, batch_size: int = 64) -> Dict[str, object]:
+        zp_rec, zh_rec, zh_win = self.extract_recording_features(windows_iq, batch_size=batch_size)
+        logits_m, e_proto_b = self.proto_logits_and_energy(zp_rec)
+        e_proto = e_proto_b[0]
+        s_model = float(((e_proto - self.ep_mu) / self.ep_sd).item())
+
+        if self.proto_head_mode == "cosine_energy":
+            probs_m = F.softmax(logits_m / self.proto_temp, dim=1)
+        else:
+            norm_logits = logits_m / (logits_m.norm(p=2, dim=1, keepdim=True) + 1e-6)
+            probs_m = F.softmax(norm_logits / self.proto_temp, dim=1)
+
+        s_unit_per_model = zp_rec.new_zeros((1, self.num_models), dtype=torch.float32)
+        best_u_per_model = torch.zeros((1, self.num_models), dtype=torch.long, device=zp_rec.device)
+        zw = F.normalize(zh_win.float(), dim=1) if self._enrolled_subcenters is not None else None
+
+        for m in range(self.num_models):
+            u_indices = torch.nonzero(self.model_unit_mask[m], as_tuple=False).squeeze(1)
+            if self._enrolled_unit_mean is not None:
+                c_mean = (zh_rec @ self._enrolled_unit_mean[u_indices].t())[0]
+            else:
+                W_m = F.normalize(self.W_unit.float()[u_indices], dim=-1)
+                c_mean = torch.einsum("bd,ukd->buk", zh_rec, W_m).max(dim=-1).values[0]
+            if self._enrolled_subcenters is not None and zw is not None:
+                subs = []
+                for li, u_idx in enumerate(u_indices.tolist()):
+                    if u_idx in self._enrolled_subcenters:
+                        sc = (zw @ self._enrolled_subcenters[u_idx].t()).max(dim=1).values.mean()
+                    else:
+                        sc = c_mean[li]
+                    subs.append(sc)
+                sims = 0.5 * c_mean + 0.5 * torch.stack(subs, dim=0)
+            else:
+                sims = c_mean
+            best_local = int(sims.argmax().item())
+            s_unit_per_model[0, m] = sims[best_local]
+            best_u_per_model[0, m] = u_indices[best_local]
+
+        hw_mod_probs = F.softmax(15.0 * s_unit_per_model, dim=1)
+        joint_mod_probs = F.normalize(probs_m * (hw_mod_probs ** 0.5) + 1e-12, p=1, dim=1)
+        pred_m = int(joint_mod_probs[0].argmax().item())
+        pred_u = int(best_u_per_model[0, pred_m].item())
+
+        k = min(self.top_k_soft, self.num_models)
+        if k >= 2:
+            topk_p, topk_idx = torch.topk(joint_mod_probs, k=k, dim=1)
+            p_tilde = topk_p / (topk_p.sum(dim=1, keepdim=True) + 1e-8)
+            s_unit = float((p_tilde * s_unit_per_model.gather(1, topk_idx)).sum(dim=1).item())
+        else:
+            s_unit = float(s_unit_per_model[0, pred_m].item())
+
+        return {
+            "s_model": s_model,
+            "s_unit": s_unit,
+            "pred_model": pred_m,
+            "pred_unit": pred_u,
+            "z_p": zp_rec[0].cpu().numpy(),
+            "z_h": zh_rec[0].cpu().numpy(),
+        }
+
+
 def build_method(
     method_name: str,
     cfg: Dict[str, object],
@@ -965,6 +1041,7 @@ def build_method(
             gn_groups=int(m_cfg.get("gn_groups", 8)),
             use_asym_aug=bool(m_cfg.get("use_asym_aug", True)),
             use_mosd=bool(m_cfg.get("use_mosd", True)),
+            use_raw_bridge=bool(m_cfg.get("use_raw_bridge", False)),
             use_soft_routing=bool(m_cfg.get("use_soft_routing", True)),
             use_bridge_score=bool(m_cfg.get("use_bridge_score", True)),
         )
@@ -1024,6 +1101,22 @@ def build_method(
             logitnorm_tau=float(m_cfg.get("logitnorm_tau", 0.05)),
             proto_head_mode=str(m_cfg.get("proto_head_mode", "cosine_energy")),
             proto_energy_scale=float(m_cfg.get("proto_energy_scale", 16.0)),
+            gn_groups=int(m_cfg.get("gn_groups", 8)),
+        )
+    if name == "mc_joint_routing":
+        return MCJointRoutingBaseline(
+            num_models=num_models,
+            num_units=num_units,
+            unit_to_model=unit_to_model,
+            frontend_cfg=fe_cfg,
+            d_proto=int(m_cfg.get("d_proto", 128)),
+            d_hw=int(m_cfg.get("d_hw", 128)),
+            num_subcenters=int(m_cfg.get("num_subcenters", 3)),
+            logitnorm_tau=float(m_cfg.get("logitnorm_tau", 0.05)),
+            proto_head_mode=str(m_cfg.get("proto_head_mode", "cosine_energy")),
+            proto_energy_scale=float(m_cfg.get("proto_energy_scale", 16.0)),
+            proto_temp=float(m_cfg.get("proto_temp", 0.15)),
+            top_k_soft=int(m_cfg.get("top_k_soft", 2)),
             gn_groups=int(m_cfg.get("gn_groups", 8)),
         )
     raise ValueError(f"Unknown method: {method_name}. Valid: {ALL_METHODS}")

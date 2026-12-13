@@ -177,7 +177,7 @@ class OrthoHierLoss(nn.Module):
         else:
             l_hsic = z_p.new_tensor(0.0)
 
-        # 5. Subspace capture regularizer (Shared-MOSD bridge to z_p + full N_m=1 identifiability guard!)
+        # 5. Subspace capture regularizer (Shared-MOSD bridge or Raw-Bridge control)
         if self.use_sub_reg and self.lambda_sub > 0 and model_ref.use_mosd:
             l_sub = model_ref.mosd.subspace_capture_loss(
                 z_h=z_h,
@@ -189,6 +189,17 @@ class OrthoHierLoss(nn.Module):
                 units_per_model=model_ref.head.units_per_model,
                 mask_single_unit=self.mask_single_unit_mosd,
             )
+        elif self.use_sub_reg and self.lambda_sub > 0 and getattr(model_ref, "use_raw_bridge", False):
+            with torch.amp.autocast(device_type=z_h.device.type, enabled=False):
+                zf = F.normalize(z_h.float(), dim=1)
+                if self.mask_single_unit_mosd and hasattr(model_ref.head, "units_per_model"):
+                    sm = model_ref.head.units_per_model.to(zf.device)[y_model] >= 2
+                    zf_in = torch.where(sm.unsqueeze(1), zf, zf.detach())
+                else:
+                    zf_in = zf
+                pred_zp = F.normalize(model_ref.raw_bridge(zf_in), dim=1)
+                target_zp = F.normalize(z_p.float().detach(), dim=1)
+                l_sub = (1.0 - (pred_zp * target_zp).sum(dim=1)).mean()
         else:
             l_sub = z_p.new_tensor(0.0)
 

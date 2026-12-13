@@ -48,6 +48,7 @@ class OrthoHierOSR(nn.Module):
         gn_groups: int = 8,
         use_asym_aug: bool = True,
         use_mosd: bool = True,
+        use_raw_bridge: bool = False,
         use_soft_routing: bool = True,
         use_bridge_score: bool = True,
     ) -> None:
@@ -55,6 +56,7 @@ class OrthoHierOSR(nn.Module):
         self.num_models = int(num_models)
         self.num_units = int(num_units)
         self.use_mosd = bool(use_mosd)
+        self.use_raw_bridge = bool(use_raw_bridge)
 
         # Identifiability-bounded adaptive MOSD rank: r = min(r_max, max(M_known, U_multi))
         # Ensures full model-span capacity (>= M_known) without exceeding identifiable multi-unit DOFs!
@@ -77,6 +79,7 @@ class OrthoHierOSR(nn.Module):
         self.mosd = MOSDLayer(
             num_models=num_models, d_hw=d_hw, d_proto=d_proto, rank=eff_rank, param=mosd_param
         )
+        self.raw_bridge = nn.Linear(d_hw, d_proto, bias=False) if self.use_raw_bridge else None
         self.head = SNHROHead(
             num_models=num_models,
             num_units=num_units,
@@ -95,8 +98,16 @@ class OrthoHierOSR(nn.Module):
             hw_intra_weight=hw_intra_weight,
             top_k_soft=top_k_soft,
             use_soft_routing=use_soft_routing,
-            use_bridge_score=bool(use_bridge_score) and bool(use_mosd),
+            use_bridge_score=bool(use_bridge_score) and (bool(use_mosd) or bool(use_raw_bridge)),
         )
+
+    def raw_bridge_consistency(self, z_h: torch.Tensor, z_p: torch.Tensor) -> torch.Tensor:
+        """Direct linear cosine bridge on raw z_h -> z_p without Stiefel basis U."""
+        assert self.raw_bridge is not None
+        with torch.amp.autocast(device_type=z_h.device.type, enabled=False):
+            pred_zp = F.normalize(self.raw_bridge(F.normalize(z_h.float(), dim=1)), dim=1)
+            target_zp = F.normalize(z_p.float(), dim=1)
+            return (pred_zp * target_zp).sum(dim=1)
 
     def encode_views(
         self,
@@ -126,7 +137,7 @@ class OrthoHierOSR(nn.Module):
             bridge_cos = self.mosd.bridge_consistency(z_h, z_p)
         else:
             z_h_perp_all = z_h.unsqueeze(1).expand(-1, self.num_models, -1)
-            bridge_cos = None
+            bridge_cos = self.raw_bridge_consistency(z_h, z_p) if self.use_raw_bridge else None
 
         out = self.head.forward_inference(z_p, z_h_perp_all, bridge_cos=bridge_cos)
         out["z_p"] = z_p
@@ -158,7 +169,12 @@ class OrthoHierOSR(nn.Module):
         z_hp_win = torch.cat(zhp_win_list, dim=0)  # [W, d_hw]
         z_hp_rec = F.normalize(z_hp_win.mean(dim=0, keepdim=True), dim=1)  # [1, d_hw]
         z_hp_all = z_hp_rec.unsqueeze(1).expand(-1, self.num_models, -1)   # [1, M, d_hw]
-        bridge_cos = self.mosd.bridge_consistency(z_h_rec, z_p_rec) if self.use_mosd else None
+        if self.use_mosd:
+            bridge_cos = self.mosd.bridge_consistency(z_h_rec, z_p_rec)
+        elif self.use_raw_bridge:
+            bridge_cos = self.raw_bridge_consistency(z_h_rec, z_p_rec)
+        else:
+            bridge_cos = None
         return {
             "z_p": z_p_rec,
             "z_h": z_h_rec,

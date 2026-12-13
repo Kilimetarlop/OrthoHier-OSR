@@ -40,6 +40,11 @@ def _apply_ablation(cfg: dict, ablation: str) -> dict:
         c["model"]["use_asym_aug"] = False
     elif ablation == "no_mosd":
         c["model"]["use_mosd"] = False
+    elif ablation == "raw_bridge":
+        c["model"]["use_mosd"] = False
+        c["model"]["use_raw_bridge"] = True
+        c["model"]["use_hsic"] = False
+        c["model"]["use_bridge_score"] = True
     elif ablation == "no_hsic":
         c["model"]["use_hsic"] = False
     elif ablation == "no_detach_hsic":

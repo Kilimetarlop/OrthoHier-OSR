@@ -76,7 +76,9 @@ AirID GENESYS & USRP B200 & 2.4-GHz & 1 & 1 & 1/1 & 60 & Linear I/Q invariance p
 def write_tab2_main() -> None:
     d = dict(json.load(open(TABLES_JSON / "p2_e2_all13_drffr2_v41.json", encoding="utf-8"))["summary_by_method"])
     v42 = json.load(open(TABLES_JSON / "p2_v42_master_summary.json", encoding="utf-8"))
+    v43 = json.load(open(TABLES_JSON / "p2_v43_master_summary.json", encoding="utf-8"))
     d["mc_late_fusion"] = v42["mc_late_fusion"]["drff_r2"]
+    d["mc_joint_routing"] = v43["r3_controls"]["drff_r2_mc_joint_routing"]
 
     groups = [
         ("Flat", [
@@ -97,6 +99,7 @@ def write_tab2_main() -> None:
             ("naive_cascade", "Naive-Cascade"),
             ("naive_cascade_plus", "Matched-Cascade"),
             ("mc_late_fusion", "MC-LateFusion"),
+            ("mc_joint_routing", "MC-JointRoute"),
             ("orthohier_osr", "OrthoHier-OSR (proposed)"),
         ]),
     ]
@@ -131,7 +134,7 @@ def write_tab2_main() -> None:
 \caption{{Cross-Day Multi-Granularity Comparison}}
 \label{{tab:main-benchmark}}
 \footnotesize
-\renewcommand{{\arraystretch}}{{0.77}}
+\renewcommand{{\arraystretch}}{{0.73}}
 \setlength{{\tabcolsep}}{{2.6pt}}
 \begin{{tabular}}{{@{{}}llccccccccc@{{}}}}
 \toprule
@@ -198,7 +201,7 @@ def write_tab3_cross_domain() -> None:
 \caption{{Cross-Height and NLOS Generalization}}
 \label{{tab:cross-domain}}
 \footnotesize
-\renewcommand{{\arraystretch}}{{0.77}}
+\renewcommand{{\arraystretch}}{{0.73}}
 \setlength{{\tabcolsep}}{{3.4pt}}
 \begin{{tabular}}{{@{{}}llcccccccc@{{}}}}
 \toprule
@@ -213,11 +216,14 @@ Regime & Method & KnownAcc $\uparrow$ & XModErr $\downarrow$ & RogueAUC $\uparro
 
 
 def write_tab4_extrapolation() -> None:
-    cr = json.load(open(TABLES_JSON / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"]
+    cr = dict(json.load(open(TABLES_JSON / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"])
+    mclf_cr = json.load(open(TABLES_JSON / "p2_v43_mclf_cross_eval.json", encoding="utf-8"))["methods"]["mc_late_fusion"]
+    cr["mc_late_fusion"] = mclf_cr
     m_order = [
         ("energy", "Energy"),
         ("ge_osr", "GE-OSR"),
         ("naive_cascade_plus", "Matched-Cascade"),
+        ("mc_late_fusion", "MC-LateFusion"),
         ("orthohier_osr", "OrthoHier-OSR (proposed)"),
     ]
     ds4_metrics = [
@@ -273,7 +279,7 @@ def write_tab4_extrapolation() -> None:
 \caption{{Frozen-Weight Extrapolation Performance}}
 \label{{tab:extrapolation}}
 \footnotesize
-\renewcommand{{\arraystretch}}{{0.75}}
+\renewcommand{{\arraystretch}}{{0.69}}
 \setlength{{\tabcolsep}}{{3.4pt}}
 \begin{{tabular}}{{@{{}}llccccccc@{{}}}}
 \toprule
@@ -293,11 +299,13 @@ Target & Method & \multicolumn{{2}}{{c}}{{AUROC(KM) $\uparrow$}} & AUROC(Auth) $
 
 
 def write_tab5_ablation() -> None:
-    """100% 3-seed pure cosine-energy 2x2 DIR factorial + full 3-seed DRFF-R2 module & rank ablations."""
+    """100% 3-seed pure cosine-energy DIR factorial + cross-corpus rank + DRFF-R2 causal ablations."""
     v42 = json.load(open(TABLES_JSON / "p2_v42_master_summary.json", encoding="utf-8"))
+    v43 = json.load(open(TABLES_JSON / "p2_v43_master_summary.json", encoding="utf-8"))
     din = v42["dir_2x2_factorial"]["dir_in2in"]
     dout = v42["dir_2x2_factorial"]["dir_in2out"]
     r2a = v42["r2_3seed_ablations"]
+    r3c = v43["r3_controls"]
 
     cols = [
         ("known_unit_acc", True),
@@ -324,6 +332,7 @@ def write_tab5_ablation() -> None:
         ("Fixed Rank 16 Unmasked", din["r16_unmasked"]),
         ("Adaptive Rank Unmasked", din["adapt_unmasked"]),
         ("Fixed Rank 16 Masked", din["r16_masked"]),
+        ("Fixed Rank 32 Masked", r3c["dir_in2in_mosd_rank_32"]),
         ("OrthoHier-OSR (proposed)", din["adapt_masked"]),
     ]))
     rows.append(r"\midrule")
@@ -331,14 +340,16 @@ def write_tab5_ablation() -> None:
         ("Fixed Rank 16 Unmasked", dout["r16_unmasked"]),
         ("Adaptive Rank Unmasked", dout["adapt_unmasked"]),
         ("Fixed Rank 16 Masked", dout["r16_masked"]),
+        ("Fixed Rank 32 Masked", r3c["dir_in2out_mosd_rank_32"]),
         ("OrthoHier-OSR (proposed)", dout["adapt_masked"]),
     ]))
     rows.append(r"\midrule")
     rows.extend(build_block("DRFF-R2 Mod.", [
         ("OrthoHier-OSR (proposed)", r2a["full_adapt"]),
+        (r"Raw Linear Bridge (w/o $\mathbf{U}$)", r3c["drff_r2_raw_bridge"]),
+        ("Fixed Rank 16 Unmasked", r3c["drff_r2_r16_unmasked"]),
         ("Without Geometric Bridge", r2a["no_bridge"]),
         ("Without Asym-MOSD", r2a["no_mosd"]),
-        ("Hard Top-1 Scoring", r2a["hard_routing"]),
         ("Without Stop-Gradient", r2a["no_detach_hsic"]),
         ("Without Asym. Augmentation", r2a["no_asym_aug"]),
     ]))
@@ -355,7 +366,7 @@ def write_tab5_ablation() -> None:
 \caption{{Three-Seed Factorial and Ablation Study}}
 \label{{tab:ablation}}
 \footnotesize
-\renewcommand{{\arraystretch}}{{0.75}}
+\renewcommand{{\arraystretch}}{{0.67}}
 \setlength{{\tabcolsep}}{{2.6pt}}
 \begin{{tabular}}{{@{{}}llcccccccc@{{}}}}
 \toprule
@@ -365,31 +376,33 @@ Scope & Configuration & KnownAcc $\uparrow$ & XModErr $\downarrow$ & RogueAUC $\
 \bottomrule
 \end{{tabular}}
 \par\vspace{{1pt}}
-{{\footnotesize All rows pooled over 3 seeds $\times$ 5 folds. All four DroneRFb-DIR factorial cells include the cosine-energy head and geometric bridge.}}
+{{\footnotesize Pooled over 3 seeds $\times$ 5 folds. All DroneRFb-DIR cells share the cosine-energy head and geometric bridge.}}
 \end{{table*}}
 """
     (OUT_DIR / "tab5_ablation.tex").write_text(tex, encoding="utf-8")
 
 
 def write_tab6_disentangle() -> None:
-    """Linear + Nonlinear (RBF-HSIC & 2-Layer MLP) + Scalar vs Widely-Linear I/Q drift across all 15 DRFF-R2 ckpts."""
+    """Linear/RBF HSIC (paired Wilcoxon), model probes, unsaturated brother geometry, and I/Q drift (15 DRFF-R2 ckpts)."""
     aud = json.load(open(TABLES_JSON / "p2_v42_claude_audits.json", encoding="utf-8"))["nonlinear_and_iq"]
+    r3a = json.load(open(TABLES_JSON / "p2_v43_r3_audits.json", encoding="utf-8"))
     hs = aud["hsic_linear_and_rbf"]
     pr = aud["probes_linear_and_mlp"]
     iq = aud["widely_linear_iq_drift"]
+    bg = r3a["audit_b_unsaturated_brother_geometry"]["summary"]
 
     rows = [
         rf"HSIC $\downarrow$ & MC Reference ($\mathbf{{z}}_{{\mathrm{{p}}}}, \mathbf{{z}}_{{\mathrm{{h}}}}$) & {hs['lin_mc']['mean']:.3f}$\pm${hs['lin_mc']['std']:.3f} & {hs['rbf_mc']['mean']:.3f}$\pm${hs['rbf_mc']['std']:.3f} \\",
         rf" & OrthoHier Raw ($\mathbf{{z}}_{{\mathrm{{p}}}}, \mathbf{{z}}_{{\mathrm{{h}}}}$) & {hs['lin_oh_raw']['mean']:.3f}$\pm${hs['lin_oh_raw']['std']:.3f} & {hs['rbf_oh_raw']['mean']:.3f}$\pm${hs['rbf_oh_raw']['std']:.3f} \\",
-        rf" & OrthoHier Orth. ($\mathbf{{z}}_{{\mathrm{{p}}}}, \mathbf{{z}}_{{\mathrm{{h}}}}^{{\perp}}$) & \textbf{{{hs['lin_oh_orth']['mean']:.3f}$\pm${hs['lin_oh_orth']['std']:.3f}}} & \textbf{{{hs['rbf_oh_orth']['mean']:.3f}$\pm${hs['rbf_oh_orth']['std']:.3f}}} \\",
+        rf" & OrthoHier Orth. ($\mathbf{{z}}_{{\mathrm{{p}}}}, \mathbf{{z}}_{{\mathrm{{h}}}}^{{\perp}}$) & \textbf{{{hs['lin_oh_orth']['mean']:.3f}$\pm${hs['lin_oh_orth']['std']:.3f}*}} & \textbf{{{hs['rbf_oh_orth']['mean']:.3f}$\pm${hs['rbf_oh_orth']['std']:.3f}*}} \\",
         r"\midrule",
         rf"Model $\downarrow$ & Protocol ($\mathbf{{z}}_{{\mathrm{{p}}}}$) & {pr['lin_mod_zp']['mean']*100:.1f}$\pm${pr['lin_mod_zp']['std']*100:.1f}\% & {pr['mlp_mod_zp']['mean']*100:.1f}$\pm${pr['mlp_mod_zp']['std']*100:.1f}\% \\",
         rf" & OrthoHier Raw ($\mathbf{{z}}_{{\mathrm{{h}}}}$) & {pr['lin_mod_zh']['mean']*100:.1f}$\pm${pr['lin_mod_zh']['std']*100:.1f}\% & {pr['mlp_mod_zh']['mean']*100:.1f}$\pm${pr['mlp_mod_zh']['std']*100:.1f}\% \\",
         rf" & OrthoHier Orth. ($\mathbf{{z}}_{{\mathrm{{h}}}}^{{\perp}}$) & \textbf{{{pr['lin_mod_zhp']['mean']*100:.1f}$\pm${pr['lin_mod_zhp']['std']*100:.1f}\%}} & \textbf{{{pr['mlp_mod_zhp']['mean']*100:.1f}$\pm${pr['mlp_mod_zhp']['std']*100:.1f}\%}} \\",
         r"\midrule",
-        rf"Brother $\uparrow$ & Protocol ($\mathbf{{z}}_{{\mathrm{{p}}}}$) & {pr['lin_bro_zp']['mean']*100:.1f}$\pm${pr['lin_bro_zp']['std']*100:.1f}\% & {pr['mlp_bro_zp']['mean']*100:.1f}$\pm${pr['mlp_bro_zp']['std']*100:.1f}\% \\",
-        rf" & OrthoHier Raw ($\mathbf{{z}}_{{\mathrm{{h}}}}$) & \textbf{{{pr['lin_bro_zh']['mean']*100:.1f}$\pm${pr['lin_bro_zh']['std']*100:.1f}\%}} & \textbf{{{pr['mlp_bro_zh']['mean']*100:.1f}$\pm${pr['mlp_bro_zh']['std']*100:.1f}\%}} \\",
-        rf" & OrthoHier Orth. ($\mathbf{{z}}_{{\mathrm{{h}}}}^{{\perp}}$) & \textbf{{{pr['lin_bro_zhp']['mean']*100:.1f}$\pm${pr['lin_bro_zhp']['std']*100:.1f}\%}} & \textbf{{{pr['mlp_bro_zhp']['mean']*100:.1f}$\pm${pr['mlp_bro_zhp']['std']*100:.1f}\%}} \\",
+        rf"Brother $\uparrow$ & Protocol ($\mathbf{{z}}_{{\mathrm{{p}}}}$) & {bg['zp']['min_angular_margin_deg']['mean']:.1f}$\pm${bg['zp']['min_angular_margin_deg']['std']:.1f}$^\circ$ & {bg['zp']['rogue_knn_auroc']['mean']:.3f}$\pm${bg['zp']['rogue_knn_auroc']['std']:.3f} \\",
+        rf" & OrthoHier Raw ($\mathbf{{z}}_{{\mathrm{{h}}}}$) & {bg['zh']['min_angular_margin_deg']['mean']:.1f}$\pm${bg['zh']['min_angular_margin_deg']['std']:.1f}$^\circ$ & \textbf{{{bg['zh']['rogue_knn_auroc']['mean']:.3f}$\pm${bg['zh']['rogue_knn_auroc']['std']:.3f}}} \\",
+        rf" & OrthoHier Orth. ($\mathbf{{z}}_{{\mathrm{{h}}}}^{{\perp}}$) & \textbf{{{bg['zhp']['min_angular_margin_deg']['mean']:.1f}$\pm${bg['zhp']['min_angular_margin_deg']['std']:.1f}$^\circ$*}} & {bg['zhp']['rogue_knn_auroc']['mean']:.3f}$\pm${bg['zhp']['rogue_knn_auroc']['std']:.3f} \\",
         r"\midrule",
         rf"I/Q Drift $\downarrow$ & Protocol ($\mathbf{{z}}_{{\mathrm{{p}}}}$) & \textbf{{{iq['scalar_g5_p37']['zp']['mean']:.4f}}} & {iq['wl_g5_p10']['zp']['mean']:.4f} \\",
         rf" & OrthoHier Raw ($\mathbf{{z}}_{{\mathrm{{h}}}}$) & {iq['scalar_g5_p37']['zh']['mean']:.4f} & \textbf{{{iq['wl_g5_p10']['zh']['mean']:.4f}}} \\",
@@ -400,17 +413,17 @@ def write_tab6_disentangle() -> None:
 \caption{{Physical Disentanglement Audit}}
 \label{{tab:disentanglement}}
 \footnotesize
-\renewcommand{{\arraystretch}}{{0.75}}
-\setlength{{\tabcolsep}}{{2.4pt}}
+\renewcommand{{\arraystretch}}{{0.74}}
+\setlength{{\tabcolsep}}{{2.2pt}}
 \begin{{tabular}}{{@{{}}llcc@{{}}}}
 \toprule
-Audit & Representation & Linear / Scalar & Nonlinear / WL \\
+Audit & Representation & Metric A & Metric B \\
 \midrule
 {chr(10).join(rows)}
 \bottomrule
 \end{{tabular}}
 \par\vspace{{1pt}}
-{{\footnotesize Mean$\pm$SD over 15 DRFF-R2 checkpoints: Linear vs.\ RBF HSIC, Linear vs.\ 2-layer MLP probes, and scalar ($+5$~dB, $37^\circ$) vs.\ widely-linear (WL, $+5$~dB, $10^\circ$) drift.}}
+{{\footnotesize Mean$\pm$SD over 15 DRFF-R2 checkpoints. Metric A/B: Linear vs.\ RBF HSIC; Linear vs.\ 2-layer MLP model probe; worst-case brother angular margin ($\theta_{{\min}}$) vs.\ 1-NN rogue AUROC; scalar ($+5$~dB, $37^\circ$) vs.\ widely-linear ($+5$~dB, $10^\circ$) drift. *Paired Wilcoxon $p < 10^{{-3}}$ (15/15 checkpoints for $\theta_{{\min}}$; 5/5 folds for HSIC).}}
 \end{{table}}
 """
     (OUT_DIR / "tab6_disentangle.tex").write_text(tex, encoding="utf-8")

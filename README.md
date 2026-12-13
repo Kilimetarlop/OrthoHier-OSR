@@ -33,13 +33,15 @@ src/
     mosd.py                     # Identifiability-guarded Asym-MOSD & geometric bridge
     sn_hro.py                   # Row-normalized cosine-energy head & Sub-Center ArcFace router
     orthohier_osr.py            # Complete single-forward OrthoHier-OSR architecture
-    baselines.py                # 12 comparison baselines (Flat, Model-level, and Cascade families)
+    baselines.py                # 14 comparison baselines (Flat, Model-level, and Cascade families)
 scripts/
   p2_e0_build_cache.py          # Build burst-RMS normalized compact I/Q caches with read receipts
   p2_train_eval.py              # Unified 5-fold training and zero-leakage evaluation entrypoint
   p2_eval_cross_and_ds4.py      # Frozen-weight dual-frequency, DRFF-R2->DRFF-R1, and Tampere evaluation
   p2_e6_disentangle_audit.py    # Cross-day HSIC, linear probes, and controlled I/Q injection audit
   p2_e6_airid_disentangle.py    # AirID GENESYS linear I/Q invariance probe
+  p2_e10_r3_frozen_audits.py    # Paired HSIC tests, unsaturated brother geometry & unseen-rogue bridge audit
+  p2_e11_v43_master_stats.py    # Paired bootstrap, exact 2^12 DIR permutations & cross-corpus minimax rank regret
 tests/
   test_invariants.py            # Unit tests for sealed guard, split isolation, and Stiefel orthogonality
 ```
@@ -56,7 +58,7 @@ pytest -q
    ```bash
    python scripts/p2_e0_build_cache.py --paths configs/paths.yaml --datasets drff_r2 drff_r1 dronerfb_dir tampere airid
    ```
-3. Train and evaluate OrthoHier-OSR (or any of the 12 baselines) on DRFF-R2 across seeds `42, 102, 202`:
+3. Train and evaluate OrthoHier-OSR (or any of the 14 baselines) on DRFF-R2 across seeds `42, 102, 202`:
    ```bash
    python scripts/p2_train_eval.py --config configs/default.yaml --paths configs/paths.yaml --dataset drff_r2 --method orthohier_osr --seed 42
    ```
@@ -69,6 +71,8 @@ pytest -q
 | LOSDR (Model) | 0.8693 | 0.0131 | 0.7527 | 0.6794 | 0.2627 | 0.4827 |
 | Naive-Cascade | 0.9608 | 0.0294 | 0.7214 | 0.6422 | 0.4792 | 0.5588 |
 | Matched-Cascade | 0.9673 | 0.0261 | 0.7652 | 0.6979 | 0.4922 | 0.5923 |
+| MC-LateFusion | 0.9641 | 0.0261 | 0.7731 | 0.6760 | 0.4474 | 0.5840 |
+| MC-JointRoute | 0.9902 | 0.0033 | 0.7652 | 0.6979 | 0.5001 | 0.5857 |
 | **OrthoHier-OSR (proposed)** | **0.9902** | **0.0033** | **0.7821** | **0.7257** | **0.5247** | **0.6035** |
 
 ## Citation

@@ -614,8 +614,10 @@ def _kde_1d(vals: np.ndarray, grid: np.ndarray) -> np.ndarray:
 def build_fig3() -> None:
     d = json.load(open(TABLES / "p2_e2_all13_drffr2_v41.json", encoding="utf-8"))
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
+    v43 = json.load(open(TABLES / "p2_v43_master_summary.json", encoding="utf-8"))
     sbm = dict(d["summary_by_method"])
     sbm["mc_late_fusion"] = v42["mc_late_fusion"]["drff_r2"]
+    sbm["mc_joint_routing"] = v43["r3_controls"]["drff_r2_mc_joint_routing"]
 
     fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
     gs = fig.add_gridspec(1, 2, width_ratios=[1.22, 1.0], left=0.082, right=0.975, top=0.69, bottom=0.25, wspace=0.22)
@@ -625,12 +627,12 @@ def build_fig3() -> None:
     ax.set_xlim(0.03, 0.605); ax.set_ylim(0.615, 0.825)
     flat_m = ["cssr", "msp", "energy", "mbos_flat", "arpl", "ge_osr", "openmax"]
     mod_m = ["losdr", "s3r", "open_rfnet"]
-    cas_m = ["naive_cascade", "naive_cascade_plus", "mc_late_fusion"]
+    cas_m = ["naive_cascade", "naive_cascade_plus", "mc_late_fusion", "mc_joint_routing"]
 
     # Soft optimal upper-right zone + swallowtail direction arrow
     ax.add_patch(Rectangle((0.46, 0.745), 0.145, 0.080, fc=OURS_TINT, ec="none", alpha=0.65, zorder=0))
-    fp.arrow(ax, [(0.540, 0.790), (0.592, 0.816)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
-    ax.text(0.592, 0.766, "Better", ha="right", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=4)
+    fp.arrow(ax, [(0.542, 0.794), (0.594, 0.818)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
+    ax.text(0.596, 0.774, "Better", ha="right", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=4)
 
     for m in flat_m:
         f1 = sbm[m]["three_way_macro_f1"]["point"]
@@ -654,8 +656,10 @@ def build_fig3() -> None:
 
     ax.text(ox - 0.014, oy + 0.016, "OrthoHier-OSR (Ours)", ha="right", va="bottom",
             fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=8)
-    ax.text(sbm["naive_cascade_plus"]["strict_3way_h_score"]["point"] + 0.015,
-            sbm["naive_cascade_plus"]["unseen_model_auroc"]["point"] - 0.024, "MC", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
+    ax.text(sbm["naive_cascade_plus"]["strict_3way_h_score"]["point"] + 0.012,
+            sbm["naive_cascade_plus"]["unseen_model_auroc"]["point"] - 0.038, "MC", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
+    ax.text(sbm["mc_joint_routing"]["strict_3way_h_score"]["point"] + 0.048,
+            sbm["mc_joint_routing"]["unseen_model_auroc"]["point"] - 0.036, "MC-JR", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
     ax.text(sbm["mc_late_fusion"]["strict_3way_h_score"]["point"] - 0.018,
             sbm["mc_late_fusion"]["unseen_model_auroc"]["point"] - 0.012, "MCLF", ha="right", va="top", fontsize=9.0, color=BASE_CAS)
     ax.text(sbm["naive_cascade"]["strict_3way_h_score"]["point"] - 0.014,
@@ -764,7 +768,8 @@ def build_fig4() -> None:
     r1 = dict(json.load(open(TABLES / "p2_e3_drffr1_v41.json", encoding="utf-8"))["summary_by_method"])
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
     r1["mc_late_fusion"] = v42["mc_late_fusion"]["drff_r1"]
-    cr = json.load(open(TABLES / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"]
+    cr = dict(json.load(open(TABLES / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"])
+    cr["mc_late_fusion"] = json.load(open(TABLES / "p2_v43_mclf_cross_eval.json", encoding="utf-8"))["methods"]["mc_late_fusion"]
 
     fig = plt.figure(figsize=(W_PRINT, 2.26), facecolor=WHITE)
     gs = fig.add_gridspec(1, 3, width_ratios=[1.18, 0.98, 1.04], left=0.095, right=0.985, top=0.80, bottom=0.25, wspace=0.42)
@@ -817,24 +822,25 @@ def build_fig4() -> None:
     # --- Panel (b): 2D Operating-Point Quadrant Map on Dual-Frequency Shift ---
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.set_xlim(0.0, 7.2); ax2.set_ylim(0.0, 0.62)
-    m4 = ["ge_osr", "energy", "naive_cascade_plus", "orthohier_osr"]
-    lbl4 = ["GE-OSR", "Energy", "MC", "Ours"]
+    m4 = ["ge_osr", "energy", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
     xmod = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"] * 100.0 for m in m4]
     sh = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["strict_3way_h_score"] for m in m4]
 
     ax2.add_patch(Rectangle((0.0, 0.44), 2.2, 0.18, fc=OURS_TINT, ec="none", alpha=0.72, zorder=0))
-    fp.arrow(ax2, [(5.5, 0.49), (3.8, 0.565)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
-    ax2.text(5.4, 0.445, "Better", ha="center", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    fp.arrow(ax2, [(6.1, 0.49), (4.6, 0.565)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
+    ax2.text(5.8, 0.445, "Better", ha="center", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK)
 
     ax2.scatter(xmod[0], sh[0], s=54, facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
     ax2.scatter(xmod[1], sh[1], s=54, facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
     ax2.scatter(xmod[2], sh[2], s=58, facecolors="#D4D8DE", edgecolors=BASE_CAS, lw=1.1, marker="s", zorder=5)
-    ax2.scatter(xmod[3], sh[3], s=175, color=OURS_C, edgecolors=BLK, lw=0.85, marker="*", zorder=7)
+    ax2.scatter(xmod[3], sh[3], s=58, facecolors="#FDECD6", edgecolors=ABL_AMB, lw=1.1, marker="D", zorder=5)
+    ax2.scatter(xmod[4], sh[4], s=175, color=OURS_C, edgecolors=BLK, lw=0.85, marker="*", zorder=7)
 
     ax2.text(xmod[0] - 0.90, sh[0] - 0.020, "GE-OSR", ha="right", va="center", fontsize=9.0, color=BASE_FLAT)
     ax2.text(xmod[1] - 0.15, sh[1] + 0.095, "Energy", ha="center", va="bottom", fontsize=9.0, color=BASE_FLAT)
-    ax2.text(xmod[2] + 0.15, sh[2] - 0.065, "MC", ha="center", va="top", fontsize=9.0, color=BASE_CAS)
-    ax2.text(xmod[3] + 0.30, sh[3] - 0.085, "Ours\n0.98%", ha="center", va="top",
+    ax2.text(xmod[2] + 0.30, sh[2] - 0.075, "MC", ha="center", va="top", fontsize=9.0, color=BASE_CAS)
+    ax2.text(xmod[3] + 0.05, sh[3] + 0.058, "MCLF", ha="center", va="bottom", fontsize=9.0, color=ABL_AMB)
+    ax2.text(xmod[4] + 0.30, sh[4] - 0.085, "Ours\n0.98%", ha="center", va="top",
              fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.15)
 
     ax2.set_xlabel("Cross-Model Err (%) \u2193", fontsize=9.2, color=BLK)
@@ -843,16 +849,16 @@ def build_fig4() -> None:
 
     # --- Panel (c): 15-Checkpoint Boxplot + Jitter Distribution on Non-DJI Tampere ---
     ax3 = fig.add_subplot(gs[0, 2])
-    ax3.set_xlim(-0.55, 3.65); ax3.set_ylim(0.48, 1.10)
+    ax3.set_xlim(-0.55, 4.65); ax3.set_ylim(0.48, 1.10)
     dists = [
         [float(r["auroc_knownmod_vs_ext"]) for r in cr[m]["p2_e5_tampere_nondji"]["per_ckpt"]]
         for m in m4
     ]
-    box_cols = [BASE_FLAT, BASE_FLAT, BASE_CAS, OURS_C]
-    box_fcs = ["#E4EFF2", "#E4EFF2", "#E2E5EA", OURS_TINT]
+    box_cols = [BASE_FLAT, BASE_FLAT, BASE_CAS, ABL_AMB, OURS_C]
+    box_fcs = ["#E4EFF2", "#E4EFF2", "#E2E5EA", "#FDECD6", OURS_TINT]
     pos = np.arange(len(m4))
 
-    ax3.add_patch(Rectangle((2.55, 0.50), 0.98, 0.56, fc=OURS_TINT, ec="none", alpha=0.50, zorder=0))
+    ax3.add_patch(Rectangle((3.52, 0.50), 1.00, 0.56, fc=OURS_TINT, ec="none", alpha=0.50, zorder=0))
     bp = ax3.boxplot(
         dists, positions=pos, widths=0.48, patch_artist=True, showfliers=False,
         medianprops=dict(color=BLK, lw=1.4),
@@ -863,22 +869,22 @@ def build_fig4() -> None:
     for i, patch in enumerate(bp["boxes"]):
         patch.set_facecolor(box_fcs[i])
         patch.set_edgecolor(box_cols[i])
-        patch.set_linewidth(1.8 if i == 3 else 1.05)
+        patch.set_linewidth(1.8 if i == 4 else 1.05)
 
     # Deterministic jittered 15-checkpoint swarm overlay + bold Ours mean star
     rng = np.random.default_rng(42)
     for i, vals_i in enumerate(dists):
         jit = rng.uniform(-0.14, 0.14, size=len(vals_i))
-        ax3.scatter(pos[i] + jit, vals_i, s=13, color=box_cols[i], alpha=0.60, edgecolors="none", zorder=4)
-    mean_ours = float(np.mean(dists[3]))
-    ax3.scatter(3, mean_ours, s=110, color=OURS_C, edgecolors=BLK, lw=0.7, marker="*", zorder=6)
-    ax3.text(3.0, 0.965, f"{mean_ours:.3f}", ha="center", va="bottom",
+        ax3.scatter(pos[i] + jit, vals_i, s=12, color=box_cols[i], alpha=0.60, edgecolors="none", zorder=4)
+    mean_ours = float(np.mean(dists[4]))
+    ax3.scatter(4, mean_ours, s=110, color=OURS_C, edgecolors=BLK, lw=0.7, marker="*", zorder=6)
+    ax3.text(4.0, 0.975, f"{mean_ours:.3f}", ha="center", va="bottom",
              fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=7)
 
     ax3.set_xticks(pos)
-    xt3 = ax3.set_xticklabels(["GE", "Eng.", "MC", "Ours"], fontsize=9.0)
-    xt3[3].set_fontweight("bold")
-    xt3[3].set_color(OURS_DARK)
+    xt3 = ax3.set_xticklabels(["GE", "Eng", "MC", "LF", "Ours"], fontsize=9.0)
+    xt3[4].set_fontweight("bold")
+    xt3[4].set_color(OURS_DARK)
     ax3.tick_params(axis="x", pad=5)
     ax3.set_ylabel("Non-DJI AUROC (\u2191)", fontsize=9.2, color=BLK)
     ax3.set_xlabel("15 Frozen Ckpts", fontsize=9.2, color=BLK)
@@ -895,9 +901,11 @@ def build_fig4() -> None:
 # =============================================================================
 def build_fig5() -> None:
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
+    v43 = json.load(open(TABLES / "p2_v43_master_summary.json", encoding="utf-8"))
     din = v42["dir_2x2_factorial"]["dir_in2in"]
     dout = v42["dir_2x2_factorial"]["dir_in2out"]
     r2a = v42["r2_3seed_ablations"]
+    r3c = v43["r3_controls"]
     mclf_in = v42["mc_late_fusion"]["dir_in2in"]
 
     fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
@@ -958,11 +966,11 @@ def build_fig5() -> None:
 
     mat_rows = [
         ("In: r16 Unmask", delta_row(din["r16_unmasked"], din["adapt_masked"])),
-        ("In: r16 Mask", delta_row(din["r16_masked"], din["adapt_masked"])),
+        ("In: r32 Mask", delta_row(r3c["dir_in2in_mosd_rank_32"], din["adapt_masked"])),
         ("NLOS: r16 Unmask", delta_row(dout["r16_unmasked"], dout["adapt_masked"])),
+        ("R2: Raw Bridge", delta_row(r3c["drff_r2_raw_bridge"], r2a["full_adapt"])),
+        ("R2: r16 Unmask", delta_row(r3c["drff_r2_r16_unmasked"], r2a["full_adapt"])),
         ("R2: w/o Bridge", delta_row(r2a["no_bridge"], r2a["full_adapt"])),
-        ("R2: w/o MOSD", delta_row(r2a["no_mosd"], r2a["full_adapt"])),
-        ("R2: w/o Asym-Aug", delta_row(r2a["no_asym_aug"], r2a["full_adapt"])),
     ]
     n_r, n_c = len(mat_rows), len(m_keys)
     for ri, (rlbl, rvals) in enumerate(mat_rows):
@@ -1005,60 +1013,71 @@ def build_fig5() -> None:
 # =============================================================================
 def build_fig6() -> None:
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
+    v43 = json.load(open(TABLES / "p2_v43_master_summary.json", encoding="utf-8"))
     aud = json.load(open(TABLES / "p2_v42_claude_audits.json", encoding="utf-8"))["nonlinear_and_iq"]
+    r3a = json.load(open(TABLES / "p2_v43_r3_audits.json", encoding="utf-8"))
     r2a = v42["r2_3seed_ablations"]
+    din = v42["dir_2x2_factorial"]["dir_in2in"]
+    r3c = v43["r3_controls"]
 
     fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
     gs = fig.add_gridspec(1, 3, width_ratios=[1.02, 1.24, 0.98], left=0.075, right=0.985, top=0.77, bottom=0.31, wspace=0.42)
 
-    # --- Panel (a): 3-Seed Subspace Rank Sweep (r = 2, 4, adapt 6-11, 16, 32) ---
+    # --- Panel (a): Cross-Corpus Subspace Rank Trade-Off (DRFF-R2 + DIR Indoor Strict H, 3 Seeds) ---
     ax = fig.add_subplot(gs[0, 0])
     xs = [0, 1, 2, 3, 4]
     xlbls = ["2", "4", "Adp.", "16", "32"]
     r_keys = ["mosd_rank_2", "mosd_rank_4", "full_adapt", "mosd_rank_16", "mosd_rank_32"]
-    uaucs = [r2a[k]["unseen_model_auroc"]["point"] for k in r_keys]
-    raucs = [r2a[k]["rogue_unit_auroc"]["point"] for k in r_keys]
+    r2_sh = [r2a[k]["strict_3way_h_score"]["point"] for k in r_keys]
+    dir_xs = [2, 3, 4]
+    dir_sh = [
+        din["adapt_masked"]["strict_3way_h_score"]["point"],
+        din["r16_masked"]["strict_3way_h_score"]["point"],
+        r3c["dir_in2in_mosd_rank_32"]["strict_3way_h_score"]["point"],
+    ]
 
-    ax.axvspan(1.60, 2.40, color=OURS_TINT, alpha=0.85, zorder=1)
-    ax.plot(xs, uaucs, color=OURS_C, lw=1.7, ls="-", zorder=3, label="Unseen \u2191")
-    ax.plot(xs, raucs, color=ABL_AMB, lw=1.6, ls="--", zorder=3, label="Rogue \u2191")
+    ax.axvspan(1.60, 2.40, facecolor=OURS_TINT, edgecolor="none", lw=0, alpha=0.85, zorder=1)
+    ax.plot(xs, r2_sh, color=OURS_C, lw=1.7, ls="-", zorder=3, label="R2 H \u2191")
+    ax.plot(dir_xs, dir_sh, color=ABL_AMB, lw=1.65, ls="--", zorder=3, label="DIR H \u2191")
     for i in (0, 1, 3, 4):
-        ax.scatter(xs[i], uaucs[i], s=32, fc=WHITE, ec=OURS_C, lw=1.15, marker="D", zorder=5)
-        ax.scatter(xs[i], raucs[i], s=32, fc=WHITE, ec=ABL_AMB, lw=1.15, marker="D", zorder=5)
-    ax.scatter(2, uaucs[2], s=125, color=OURS_C, ec=BLK, lw=0.7, marker="*", zorder=6)
-    ax.scatter(2, raucs[2], s=125, color=ABL_AMB, ec=BLK, lw=0.7, marker="*", zorder=6)
-    ax.text(2.0, 0.903, "Ours", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+        ax.scatter(xs[i], r2_sh[i], s=32, fc=WHITE, ec=OURS_C, lw=1.15, marker="D", zorder=5)
+    for i in (1, 2):
+        ax.scatter(dir_xs[i], dir_sh[i], s=32, fc=WHITE, ec=ABL_AMB, lw=1.15, marker="D", zorder=5)
+    ax.scatter(2, r2_sh[2], s=125, color=OURS_C, ec=BLK, lw=0.7, marker="*", zorder=6)
+    ax.scatter(2, dir_sh[0], s=125, color=ABL_AMB, ec=BLK, lw=0.7, marker="*", zorder=6)
+    ax.text(2.0, 0.562, "Ours", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
 
     ax.set_xticks(xs)
     xt = ax.set_xticklabels(xlbls, fontsize=9.0)
     xt[2].set_fontweight("bold")
     xt[2].set_color(OURS_DARK)
-    ax.set_ylim(0.73, 0.935)
+    ax.set_ylim(0.30, 0.625)
     ax.set_xlabel("Subspace Rank (3 Seeds)", fontsize=9.0, color=BLK)
-    ax.set_ylabel("AUROC (\u2191)", fontsize=9.0, color=BLK)
+    ax.set_ylabel("Strict 3-Way H (\u2191)", fontsize=9.0, color=BLK)
     fp.clean_axes(ax, x_arrow=True, y_arrow=True)
     ax.legend(loc="lower center", bbox_to_anchor=(0.48, 1.08), frameon=True, facecolor=WHITE,
               edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.40, handlelength=1.15, borderpad=0.16)
 
-    # --- Panel (b): Linear & Nonlinear Disentanglement Matrix (15 Frozen Ckpts) ---
+    # --- Panel (b): Unsaturated Disentanglement Matrix (15 Frozen Ckpts) ---
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.set_facecolor("none")
     hs = aud["hsic_linear_and_rbf"]
     pr = aud["probes_linear_and_mlp"]
+    bg = r3a["audit_b_unsaturated_brother_geometry"]["summary"]
 
     row_lbls = ["MC", "Proto", "Raw HW", "Ours"]
-    col_lbls = ["Lin\nHSIC\u2193", "RBF\nHSIC\u2193", "Lin\nMod\u2193", "MLP\nBro\u2191"]
+    col_lbls = ["Lin\nHSIC\u2193", "RBF\nHSIC\u2193", "Lin\nMod\u2193", "Min\nAng\u2191"]
     vals = [
         [hs["lin_mc"]["mean"], hs["rbf_mc"]["mean"], None, None],
-        [None, None, pr["lin_mod_zp"]["mean"] * 100.0, pr["mlp_bro_zp"]["mean"] * 100.0],
-        [hs["lin_oh_raw"]["mean"], hs["rbf_oh_raw"]["mean"], pr["lin_mod_zh"]["mean"] * 100.0, pr["mlp_bro_zh"]["mean"] * 100.0],
-        [hs["lin_oh_orth"]["mean"], hs["rbf_oh_orth"]["mean"], pr["lin_mod_zhp"]["mean"] * 100.0, pr["mlp_bro_zhp"]["mean"] * 100.0],
+        [None, None, pr["lin_mod_zp"]["mean"] * 100.0, bg["zp"]["min_angular_margin_deg"]["mean"]],
+        [hs["lin_oh_raw"]["mean"], hs["rbf_oh_raw"]["mean"], pr["lin_mod_zh"]["mean"] * 100.0, bg["zh"]["min_angular_margin_deg"]["mean"]],
+        [hs["lin_oh_orth"]["mean"], hs["rbf_oh_orth"]["mean"], pr["lin_mod_zhp"]["mean"] * 100.0, bg["zhp"]["min_angular_margin_deg"]["mean"]],
     ]
     qual = [
         [0.10, 0.10, None, None],
-        [None, None, 0.55, 0.15],
-        [0.72, 0.68, 0.12, 0.96],
-        [0.98, 0.96, 0.94, 0.96],
+        [None, None, 0.55, 0.08],
+        [0.72, 0.68, 0.12, 0.78],
+        [0.98, 0.96, 0.94, 0.98],
     ]
     n_r, n_c = 4, 4
     for ri in range(n_r):
@@ -1072,7 +1091,12 @@ def build_fig6() -> None:
                 fc = CMAP_HEAT(0.08 + 0.84 * q)
                 is_best = (ri == 3)
                 ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=1.0, zorder=2))
-                txt = f"{v:.2f}" if ci < 2 else f"{v:.0f}%"
+                if ci < 2:
+                    txt = f"{v:.2f}*" if ri == 3 else f"{v:.2f}"
+                elif ci == 2:
+                    txt = f"{v:.0f}%"
+                else:
+                    txt = f"{v:.0f}\u00b0*" if ri == 3 else f"{v:.0f}\u00b0"
                 tcol = WHITE if q > 0.62 else CHAR
                 ax2.text(ci + 0.5, n_r - 0.5 - ri, txt, ha="center", va="center",
                          fontsize=9.0, fontweight="bold" if is_best else "normal", color=tcol, zorder=4)
@@ -1120,8 +1144,8 @@ def build_fig6() -> None:
             t.set_fontweight("bold")
             t.set_color(OURS_DARK)
 
-    fig.text(0.18, 0.036, "(a) 3-Seed Rank Trade-Off", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.54, 0.036, "(b) Linear/Nonlinear Disentanglement", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.18, 0.036, "(a) Cross-Corpus Rank Regret", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.54, 0.036, "(b) Unsaturated Disentanglement", ha="center", va="center", fontsize=9.2, color=BLK)
     fig.text(0.87, 0.036, "(c) Widely-Linear I/Q Drift", ha="center", va="center", fontsize=9.2, color=BLK)
     save_fig(fig, "fig6_mechanism_disentangle_and_rank")
 
