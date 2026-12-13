@@ -1,0 +1,15 @@
+# Copy to configs/paths.yaml and point to your local copies of the five public UAV RF corpora.
+env: custom
+raw_datasets:
+  drff_r2: '/path/to/DRFF-R2'
+  drff_r1: '/path/to/DRFF-R1'
+  dronerfb_dir: '/path/to/DroneRFb-DIR/twin_droneRF'
+  dronerfb_lineage_parquet: '/path/to/dronerfb_dir_sample_lineage.parquet'
+  tampere: '/path/to/Tampere_Drone_RF'
+  airid_zip: '/path/to/AirID_neu_bz60qz51s.zip'
+
+run_root: './runs'
+cache_root: './runs/cache'
+ckpt_root: './runs/checkpoints'
+log_root: './runs/logs'
+results_root: './runs/results'

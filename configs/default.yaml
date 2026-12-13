@@ -1,0 +1,99 @@
+# OrthoHier-OSR Default Configuration (Paper 2)
+seed: 42
+seeds: [42, 102, 202]
+
+data:
+  sample_rate_hz: 100000000.0
+  window_len: 16384
+  onset_offset: 512
+  n_win_cache: 64
+  n_win_eval: 24
+  min_win_required: 24
+  cache_dtype: float16  # burst-RMS normalized (I, Q) + float32 rms_scale per window
+
+frontend:
+  # Hopping-Invariant Macro Protocol View V_proto(x) (v2)
+  proto_psd_nfft: 1024
+  proto_psd_crop_bins: 256
+  proto_stft_nfft: 512
+  proto_stft_hop: 512
+  proto_stft_freq_bins: 96
+  proto_acorr_lags: 256
+  # De-hardware augmentation (protocol branch ONLY, keeps original model label!)
+  proto_cfo_max_hz: 40000.0
+  proto_iq_gain_db: 0.5
+  proto_iq_phase_deg: 3.0
+  proto_ripple_taps: 3
+  proto_ripple_strength: 0.04
+  # Micro Hardware Dual-View V_hw(x)
+  hw_stft_nfft: 512
+  hw_stft_hop: 512
+  hw_pq_bins: 96
+  hw_transient_start: 512
+  hw_transient_len: 2048
+  # Safe hardware augmentation (strictly <= +/-20 kHz per L-P17-06!)
+  hw_cfo_max_hz: 20000.0
+  hw_noise_snr_min_db: 15.0
+  hw_noise_snr_max_db: 35.0
+
+model:
+  d_proto: 128
+  d_hw: 128
+  mosd_rank: 16
+  adaptive_mosd_rank: true   # v4.1 identifiability upper bound r = min(r_max, max(M_known, U_multi))
+  mask_single_unit_mosd: true # v4.1 full N_m=1 protection across L_bridge, proto_aux_head, and L_HSIC
+  mosd_param: qr         # 'qr' or 'cayley'
+  num_subcenters: 3      # End-to-end Sub-Center ArcFace matching DJI FHSS hopping sub-bands
+  logitnorm_tau: 0.05    # legacy v4 parameter
+  proto_head_mode: cosine_energy  # v4.1 row-normalized cosine-energy outer head (zero row-norm drift!)
+  proto_energy_scale: 16.0
+  proto_temp: 0.15
+  hw_scale: 30.0
+  hw_margin: 0.30
+  hw_bg_margin: 0.20
+  hw_bg_weight: 1.0
+  hw_intra_weight: 1.0   # Amplified intra-model hard-negative focus for small-cohort brother units
+  top_k_soft: 2
+  gn_groups: 8
+  # Ablation flags
+  use_asym_aug: true
+  use_mosd: true
+  use_hsic: true
+  detach_zp_hsic: true   # Strict asymmetric stop-gradient sg(z_p) in HSIC
+  use_sub_reg: true
+  use_intra_denom: true
+  use_soft_routing: true
+  use_bridge_score: true # Architecture-intrinsic MOSD cross-branch consistency outer score
+
+loss:
+  lambda_sup: 0.2
+  lambda_hsic: 0.25
+  lambda_sub: 0.3
+  lambda_open: 0.0
+  alpha_var: 1.0
+  supcon_temp: 0.1
+  hsic_kernel: linear    # 'linear' (fast O(B d^2)) or 'rbf'
+  open_margin: 0.3
+
+calibration:
+  alpha_model: 0.05      # target 95% known-model recall & H-score proxy
+  alpha_unit: 0.10
+  loro_mad_k: 2.0        # LORO-Trimming cutoff (L-P17-26)
+  eb_kappa: 6.0          # Empirical-Bayes shrinkage prior weight toward global tau_unit
+  inner_cal_steps: 700   # matched-scale inner cross-fitted LOMO/SMUU proxy calibration
+
+train:
+  steps: 1200
+  batch_size: 128
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  amp_dtype: bfloat16
+  num_workers: 4
+  eval_batch_size: 256
+  max_vram_gb: 6.5
+
+eval:
+  bootstrap_resamples: 2000
+  bootstrap_seed: 2026
+  save_per_recording: true

@@ -1,0 +1,20 @@
+# P2-E1 Week-1 Go/No-Go Gate Configuration (DRFF-R2 5-Fold Cross-Day Multi-Granularity)
+experiment: P2-E1
+dataset: drff_r2
+folds: [0, 1, 2, 3, 4]
+seeds: [42, 102, 202]
+methods:
+  - orthohier_osr
+  - energy
+  - openmax
+  - arpl
+  - ge_osr
+  - naive_cascade
+  - naive_cascade_plus
+
+# Frozen pre-registered Go/No-Go gate thresholds (L-P17-31 four-quadrant naming)
+gates:
+  vs_best_flat_rogue_auroc_pp: 5.0
+  vs_best_flat_rogue_oscr_pp: 6.0
+  vs_best_flat_cross_model_err_reduction: 0.50
+  vs_naive_cascade_joint_hscore_pp: 4.0
