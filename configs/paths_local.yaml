@@ -1,0 +1,20 @@
+# Local Windows Workstation Paths (Strictly Isolated to Paper 2)
+env: local_windows
+raw_datasets:
+  drff_r2: 'H:\数据缓存\UAV_Datasets\01_UAV_RF\DRFF-R2'
+  drff_r2_fallback: 'Z:\UAV_Datasets\01_UAV_RF\DRFF-R2'
+  drff_r1: 'H:\数据缓存\UAV_Datasets\01_UAV_RF\DRFF-R1'
+  drff_r1_fallback: 'Z:\UAV_Datasets\01_UAV_RF\DRFF-R1'
+  dronerfb_dir: 'H:\数据缓存\UAV_Datasets\01_UAV_RF\DroneRFb-DIR\twin_droneRF'
+  dronerfb_dir_fallback: 'Z:\UAV_Datasets\01_UAV_RF\DroneRFb-DIR\twin_droneRF'
+  dronerfb_lineage_parquet: 'Z:\Focuslab\No_34.开集无人机持续学习\code\meta\dronerfb_dir_sample_lineage.parquet'
+  tampere: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier\raw_staging\Tampere_Drone_RF'
+  tampere_fallback: 'E:\UAV_Datasets\01_UAV_RF\Tampere_Drone_RF'
+  airid_zip: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier\raw_staging\AirID_GENESYS\AirID_neu_bz60qz51s.zip'
+  airid_zip_fallback: 'E:\UAV_Datasets\01_UAV_RF\AirID_GENESYS\AirID_neu_bz60qz51s.zip'
+
+run_root: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier'
+cache_root: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier\cache'
+ckpt_root: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier\checkpoints'
+log_root: 'H:\运行\No_43.杨子江论文支持\paper2_orthohier\logs'
+results_root: 'Z:\Focuslab\No_43.杨子江论文支持\结果\paper2_orthohier'

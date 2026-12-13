@@ -38,6 +38,7 @@ ALL_METHODS = (
     "open_rfnet",
     "naive_cascade",
     "naive_cascade_plus",
+    "mc_late_fusion",
 )
 
 
@@ -815,6 +816,115 @@ class NaiveCascadePlusBaseline(nn.Module):
         }
 
 
+class MCLateFusionBaseline(NaiveCascadePlusBaseline):
+    """Late-Fusion Cascade Control: Matched-Cascade + linear model head on raw z_h + identical z-score Stage-1 fusion.
+
+    Directly tests whether OrthoHier-OSR's Stiefel orthogonal projection + geometric bridge
+    outperforms naive score-level ensembling of an auxiliary model classifier on the hardware branch
+    (without orthogonal projection, HSIC, or single-unit masking).
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.hw_model_head = nn.Linear(self.d_hw, self.num_models, bias=False)
+        self.register_buffer("eh_mu", torch.tensor(0.0, dtype=torch.float32))
+        self.register_buffer("eh_sd", torch.tensor(1.0, dtype=torch.float32))
+
+    def hw_model_logits_and_energy(self, z_h: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        with torch.amp.autocast(device_type=z_h.device.type, enabled=False):
+            zh = F.normalize(z_h.float(), dim=1)
+            w_norm = F.normalize(self.hw_model_head.weight.float(), dim=1)
+            cos_m = zh @ w_norm.t()
+            e_hw_m = torch.logsumexp(self.proto_energy_scale * cos_m, dim=1)
+            return cos_m, e_hw_m
+
+    def train_step(
+        self,
+        x_iq: torch.Tensor,
+        y_model: torch.Tensor,
+        y_unit: torch.Tensor,
+    ) -> Tuple[torch.Tensor, Dict[str, float]]:
+        views = self.frontend(x_iq, apply_aug=True)
+        z_p = self.proto_encoder(views)
+        z_h = self.hw_encoder(views)
+        with torch.amp.autocast(device_type=z_p.device.type, enabled=False):
+            logits_m, _ = self.proto_logits_and_energy(z_p)
+            if self.proto_head_mode == "cosine_energy":
+                l_mod = F.cross_entropy(self.proto_energy_scale * logits_m, y_model)
+            else:
+                ln_m = logits_m / (logits_m.norm(p=2, dim=1, keepdim=True) + 1e-6) / self.logitnorm_tau
+                l_mod = F.cross_entropy(ln_m, y_model)
+
+            # Auxiliary linear model head directly on raw z_h (same 0.25 weight as Asym-MOSD aux head)
+            hw_cos_m, _ = self.hw_model_logits_and_energy(z_h)
+            l_hw_mod = F.cross_entropy(self.proto_energy_scale * hw_cos_m, y_model)
+
+            # Stage 2: Flat global Sub-Center ArcFace on raw z_h (no MOSD)
+            zh = F.normalize(z_h.float(), dim=1)
+            W = F.normalize(self.W_unit.float(), dim=-1)
+            cos_w = torch.einsum("bd,ukd->buk", zh, W).max(dim=-1).values.clamp(-1.0 + 1e-6, 1.0 - 1e-6)
+            th = torch.acos(cos_w)
+            oh = F.one_hot(y_unit, self.num_units).bool()
+            eff = torch.where(oh, torch.cos(th + self.unit_margin), cos_w)
+            l_unit = F.cross_entropy(self.unit_scale * eff, y_unit)
+            loss = l_mod + l_unit + 0.25 * l_hw_mod
+        return loss, {
+            "loss_total": float(loss.detach().item()),
+            "loss_model": float(l_mod.detach().item()),
+            "loss_hw_model": float(l_hw_mod.detach().item()),
+            "loss_unit": float(l_unit.detach().item()),
+        }
+
+    @torch.no_grad()
+    def set_late_fusion_zstats(self, ep_mu: float, ep_sd: float, eh_mu: float, eh_sd: float) -> None:
+        self.set_outer_zstats(ep_mu, ep_sd)
+        self.eh_mu.fill_(float(eh_mu))
+        self.eh_sd.fill_(float(max(eh_sd, 0.05)))
+
+    @torch.no_grad()
+    def score_recording(self, windows_iq: torch.Tensor, batch_size: int = 64) -> Dict[str, object]:
+        zp_rec, zh_rec, zh_win = self.extract_recording_features(windows_iq, batch_size=batch_size)
+        logits_m, e_proto_b = self.proto_logits_and_energy(zp_rec)
+        _, e_hw_b = self.hw_model_logits_and_energy(zh_rec)
+        z_ep = (e_proto_b[0] - self.ep_mu) / self.ep_sd
+        z_eh = (e_hw_b[0] - self.eh_mu) / self.eh_sd
+        s_model = float((0.5 * z_ep + 0.5 * z_eh).item())
+        pred_m = int(logits_m[0].argmax().item())
+
+        u_indices = torch.nonzero(self.model_unit_mask[pred_m], as_tuple=False).squeeze(1)
+        if self._enrolled_unit_mean is not None:
+            c_mean = (zh_rec @ self._enrolled_unit_mean[u_indices].t())[0]
+        else:
+            W_m = F.normalize(self.W_unit.float()[u_indices], dim=-1)
+            c_mean = torch.einsum("bd,ukd->buk", zh_rec, W_m).max(dim=-1).values[0]
+
+        if self._enrolled_subcenters is not None:
+            zw = F.normalize(zh_win.float(), dim=1)
+            subs = []
+            for li, u_idx in enumerate(u_indices.tolist()):
+                if u_idx in self._enrolled_subcenters:
+                    sc = (zw @ self._enrolled_subcenters[u_idx].t()).max(dim=1).values.mean()
+                else:
+                    sc = c_mean[li]
+                subs.append(sc)
+            c_sub = torch.stack(subs, dim=0)
+            sims = 0.5 * c_mean + 0.5 * c_sub
+        else:
+            sims = c_mean
+
+        best_local = int(sims.argmax().item())
+        s_unit = float(sims[best_local].item())
+        pred_u = int(u_indices[best_local].item())
+        return {
+            "s_model": s_model,
+            "s_unit": s_unit,
+            "pred_model": pred_m,
+            "pred_unit": pred_u,
+            "z_p": zp_rec[0].cpu().numpy(),
+            "z_h": zh_rec[0].cpu().numpy(),
+        }
+
+
 def build_method(
     method_name: str,
     cfg: Dict[str, object],
@@ -890,6 +1000,20 @@ def build_method(
         )
     if name == "naive_cascade_plus":
         return NaiveCascadePlusBaseline(
+            num_models=num_models,
+            num_units=num_units,
+            unit_to_model=unit_to_model,
+            frontend_cfg=fe_cfg,
+            d_proto=int(m_cfg.get("d_proto", 128)),
+            d_hw=int(m_cfg.get("d_hw", 128)),
+            num_subcenters=int(m_cfg.get("num_subcenters", 3)),
+            logitnorm_tau=float(m_cfg.get("logitnorm_tau", 0.05)),
+            proto_head_mode=str(m_cfg.get("proto_head_mode", "cosine_energy")),
+            proto_energy_scale=float(m_cfg.get("proto_energy_scale", 16.0)),
+            gn_groups=int(m_cfg.get("gn_groups", 8)),
+        )
+    if name == "mc_late_fusion":
+        return MCLateFusionBaseline(
             num_models=num_models,
             num_units=num_units,
             unit_to_model=unit_to_model,

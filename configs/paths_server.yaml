@@ -1,0 +1,18 @@
+# Remote Linux Cloud GPU Server Paths (e.g., AutoDL /root/autodl-tmp/paper2_orthohier)
+env: remote_linux
+raw_datasets:
+  drff_r2: '/root/autodl-tmp/raw_datasets/DRFF-R2'
+  drff_r2_fallback: '/root/autodl-tmp/raw_datasets/DRFF-R2'
+  drff_r1: '/root/autodl-tmp/raw_datasets/DRFF-R1'
+  drff_r1_fallback: '/root/autodl-tmp/raw_datasets/DRFF-R1'
+  dronerfb_dir: '/root/autodl-tmp/raw_datasets/DroneRFb-DIR/twin_droneRF'
+  dronerfb_dir_fallback: '/root/autodl-tmp/raw_datasets/DroneRFb-DIR/twin_droneRF'
+  dronerfb_lineage_parquet: '/root/autodl-tmp/paper2_orthohier/meta/dronerfb_dir_sample_lineage.parquet'
+  tampere: '/root/autodl-tmp/raw_datasets/Tampere_Drone_RF'
+  airid_zip: '/root/autodl-tmp/raw_datasets/AirID_GENESYS/AirID_neu_bz60qz51s.zip'
+
+run_root: '/root/autodl-tmp/paper2_orthohier'
+cache_root: '/root/autodl-tmp/paper2_orthohier/cache'
+ckpt_root: '/root/autodl-tmp/paper2_orthohier/checkpoints'
+log_root: '/root/autodl-tmp/paper2_orthohier/logs'
+results_root: '/root/autodl-tmp/paper2_orthohier/results'

@@ -25,6 +25,7 @@ from .losses import OrthoHierLoss
 from .metrics import compute_multigran_metrics
 from .models.baselines import (
     FlatUnitOSRBaseline,
+    MCLateFusionBaseline,
     ModelLevelOSRBaseline,
     NaiveCascadeBaseline,
     NaiveCascadePlusBaseline,
@@ -300,6 +301,30 @@ def _enroll_from_train_recs(
         br_mu = float(np.mean(tr_br)) if tr_br else 0.0
         br_sd = float(np.std(tr_br)) if len(tr_br) >= 2 else 1.0
         model.head.set_outer_zstats(ep_mu, ep_sd, br_mu, br_sd)
+    elif isinstance(model, MCLateFusionBaseline):
+        per_unit_recs = {}
+        per_unit_wins = {}
+        tr_ep = []
+        tr_eh = []
+        for rid in train_recs:
+            w = torch.from_numpy(bank.get_windows(rid, max_windows=n_win_eval)).to(device)
+            zp_rec, zh_rec, zh_win = model.extract_recording_features(w)
+            u_i = unit_to_idx[str(bank.meta(rid)["unit"])]
+            per_unit_recs.setdefault(u_i, []).append(zh_rec[0].cpu())
+            per_unit_wins.setdefault(u_i, []).append(zh_win.cpu())
+            _, ep_b = model.proto_logits_and_energy(zp_rec)
+            _, eh_b = model.hw_model_logits_and_energy(zh_rec)
+            tr_ep.append(float(ep_b[0].item()))
+            tr_eh.append(float(eh_b[0].item()))
+        unit_means, unit_subcenters, mean_cos_w = _build_model_native_subcenters(
+            per_unit_wins, per_unit_recs, model.W_unit, model.num_units, model.d_hw
+        )
+        model.enroll_gallery(unit_means=unit_means, unit_subcenters=unit_subcenters)
+        if len(tr_ep) >= 2:
+            model.set_late_fusion_zstats(
+                float(np.mean(tr_ep)), float(np.std(tr_ep)),
+                float(np.mean(tr_eh)), float(np.std(tr_eh)),
+            )
     elif isinstance(model, NaiveCascadePlusBaseline):
         per_unit_recs = {}
         per_unit_wins = {}

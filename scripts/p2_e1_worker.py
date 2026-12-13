@@ -56,6 +56,18 @@ def _apply_ablation(cfg: dict, ablation: str) -> dict:
         c["model"]["adaptive_mosd_rank"] = False
         c["model"]["mask_single_unit_mosd"] = False
         c["model"]["proto_head_mode"] = "logitnorm"
+    elif ablation == "r16_unmasked":
+        c["model"]["adaptive_mosd_rank"] = False
+        c["model"]["mosd_rank"] = 16
+        c["model"]["mask_single_unit_mosd"] = False
+    elif ablation == "r16_masked":
+        c["model"]["adaptive_mosd_rank"] = False
+        c["model"]["mosd_rank"] = 16
+        c["model"]["mask_single_unit_mosd"] = True
+    elif ablation == "adapt_unmasked":
+        c["model"]["adaptive_mosd_rank"] = True
+        c["model"]["mosd_rank"] = 16
+        c["model"]["mask_single_unit_mosd"] = False
     elif ablation.startswith("mosd_rank_"):
         c["model"]["adaptive_mosd_rank"] = False
         c["model"]["mosd_rank"] = int(ablation.split("_")[-1])
