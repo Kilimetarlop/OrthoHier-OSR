@@ -378,31 +378,54 @@ def build_fig1() -> None:
 
 
 # =============================================================================
-# FIG. 2: Fully Annotated OrthoHier-OSR Network Architecture (Exact Layers & Dims)
+# FIG. 2: Modular Block-Coded OrthoHier-OSR Network Architecture
 # =============================================================================
 def build_fig2() -> None:
     sig = np.load(SIG_NPZ)
-    H_IN = 3.36
+    H_IN = 3.34
     fig = plt.figure(figsize=(W_PRINT, H_IN), facecolor=WHITE)
 
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    # 4 clean balanced architectural stage headers
+    # Standardized modular block palette (colorblind-safe, pure-white IEEE TIFS tone)
+    C_RES_FC, C_RES_EC = "#DCE9F8", "#1D5A96"      # Steel-Blue: Res2d (3x3)
+    C_C1D_FC, C_C1D_EC = "#FDECD4", "#B4621A"      # Warm Amber: Conv1d (s=2)
+    C_DIL_FC, C_DIL_EC = "#D6EFEF", "#146C78"      # Teal: Dil. Stem (d=1,2)
+    C_GEM_FC, C_GEM_EC = "#D8EFE2", "#2E7D52"      # Sage-Green: GeM Pool
+    C_MLP_FC, C_MLP_EC = "#EBE4F6", "#5B438A"      # Lavender: MLP-LN (256->128)
+    C_GAT_FC, C_GAT_EC = "#FCE4E4", CRIM           # Soft Coral: Residual sigma-Gate
+
+    def draw_mod_block(x0: float, y0: float, w: float, h: float,
+                       fc: str, ec: str, stacked: bool = False, lw: float = 0.95, r: float = 0.007) -> None:
+        """Draw a standardized modular layer rectangle (with optional stacked-depth layer cue)."""
+        if stacked:
+            ax.add_patch(FancyBboxPatch(
+                (x0 + 0.0038, y0 + 0.0075), w, h,
+                boxstyle=f"round,pad=0.0,rounding_size={r}",
+                fc=WHITE, ec=ec, lw=0.65, alpha=0.65, zorder=2,
+            ))
+        ax.add_patch(FancyBboxPatch(
+            (x0, y0), w, h,
+            boxstyle=f"round,pad=0.0,rounding_size={r}",
+            fc=fc, ec=ec, lw=lw, zorder=3,
+        ))
+
+    # 4 clean balanced architectural stage headers (GN8+SiLU stated once for Stage 2)
     stages = [
         (0.006, 0.244, "1. Input & Dual Views"),
-        (0.258, 0.594, "2. Multi-Branch GN Encoders"),
-        (0.608, 0.810, "3. Guarded Asym-MOSD"),
-        (0.824, 0.994, "4. Dual Heads & Router"),
+        (0.258, 0.592, "2. Dual Encoders (GN8+SiLU)"),
+        (0.602, 0.802, "3. Guarded Asym-MOSD"),
+        (0.818, 0.990, "4. Dual Heads & Router"),
     ]
     for x0, x1, lbl in stages:
-        ax.plot([x0, x1], [0.928, 0.928], color=LGRAY, lw=0.85)
-        ax.text(0.5 * (x0 + x1), 0.964, lbl, ha="center", va="center", fontsize=9.2, fontweight="bold", color=BLK)
+        ax.plot([x0, x1], [0.934, 0.934], color=LGRAY, lw=0.85)
+        ax.text(0.5 * (x0 + x1), 0.968, lbl, ha="center", va="center", fontsize=9.1, fontweight="bold", color=BLK)
 
     # -------------------------------------------------------------------------
     # STAGE 1: Real Recorded I/Q Burst -> Macro Protocol & Micro Hardware Views
     # -------------------------------------------------------------------------
-    ax_iq = fig.add_axes([0.012, 0.420, 0.082, 0.220])
+    ax_iq = fig.add_axes([0.012, 0.432, 0.082, 0.214])
     iq = sig["auth_iq"][:3200]
     env = np.sqrt(iq[:, 0] ** 2 + iq[:, 1] ** 2)
     t_s = np.arange(len(iq))
@@ -412,189 +435,257 @@ def build_fig2() -> None:
     ax_iq.set_xlim(0, 3200); ax_iq.set_ylim(-1.95, 2.15)
     ax_iq.set_xticks([]); ax_iq.set_yticks([])
     fp.clean_axes(ax_iq, x_arrow=True, y_arrow=True)
-    ax.text(0.053, 0.678, "Onset 512", ha="center", va="center", fontsize=9.0, color=CRIM)
-    ax.text(0.053, 0.376, "I/Q Burst", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
-    ax.text(0.053, 0.326, "16,384 pts", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.053, 0.684, "Onset 512", ha="center", va="center", fontsize=9.0, color=CRIM)
+    ax.text(0.053, 0.388, "I/Q Burst", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.053, 0.340, "16,384 pts", ha="center", va="center", fontsize=9.0, color=CHAR)
 
     # Split arrows I/Q -> Top Macro View & Bottom Micro View
-    fp.arrow(ax, [(0.096, 0.560), (0.107, 0.560), (0.107, 0.735), (0.118, 0.735)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.096, 0.495), (0.107, 0.495), (0.107, 0.325), (0.118, 0.325)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.096, 0.568), (0.107, 0.568), (0.107, 0.742), (0.118, 0.742)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.096, 0.506), (0.107, 0.506), (0.107, 0.336), (0.118, 0.336)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
 
     # Top Macro View bundle
-    ax.add_patch(FancyBboxPatch((0.118, 0.595), 0.124, 0.280, boxstyle="round,pad=0.003,rounding_size=0.008",
+    ax.add_patch(FancyBboxPatch((0.118, 0.602), 0.124, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_stft = fig.add_axes([0.123, 0.742, 0.054, 0.118])
+    ax_stft = fig.add_axes([0.123, 0.748, 0.054, 0.116])
     ax_stft.imshow(sig["auth_stft"], aspect="auto", origin="lower", cmap=CMAP_SLATE, interpolation="nearest")
     ax_stft.axis("off")
-    ax.add_patch(Rectangle((0.123, 0.742), 0.054, 0.118, fc="none", ec=CHAR, lw=0.65, zorder=5))
+    ax.add_patch(Rectangle((0.123, 0.748), 0.054, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_psd = fig.add_axes([0.184, 0.742, 0.053, 0.118])
+    ax_psd = fig.add_axes([0.184, 0.748, 0.053, 0.116])
     ax_psd.plot(sig["auth_psd_all"].mean(0), color=SLATE, lw=0.90)
     ax_psd.set_xticks([]); ax_psd.set_yticks([])
     fp.clean_axes(ax_psd, x_arrow=True, y_arrow=True)
 
-    ax.text(0.180, 0.896, "Macro View Vp", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
-    ax.text(0.180, 0.692, "STFT [1,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
-    ax.text(0.180, 0.630, "PSD+ACorr [256]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.902, "Macro View Vp", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.180, 0.700, "STFT [1,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.638, "PSD+ACorr [256]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
     # Bottom Micro View bundle
-    ax.add_patch(FancyBboxPatch((0.118, 0.185), 0.124, 0.280, boxstyle="round,pad=0.003,rounding_size=0.008",
+    ax.add_patch(FancyBboxPatch((0.118, 0.194), 0.124, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_pq = fig.add_axes([0.123, 0.332, 0.054, 0.118])
+    ax_pq = fig.add_axes([0.123, 0.340, 0.054, 0.116])
     ax_pq.imshow(sig["auth_pq_win"][0], aspect="auto", origin="lower", cmap=CMAP_GRAY_SLATE, vmin=-1, vmax=1, interpolation="nearest")
     ax_pq.axis("off")
-    ax.add_patch(Rectangle((0.123, 0.332), 0.054, 0.118, fc="none", ec=CHAR, lw=0.65, zorder=5))
+    ax.add_patch(Rectangle((0.123, 0.340), 0.054, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_tr = fig.add_axes([0.184, 0.332, 0.053, 0.118])
+    ax_tr = fig.add_axes([0.184, 0.340, 0.053, 0.116])
     ax_tr.plot(sig["auth_trans_all"][:, 2, :150].mean(0), color=SLATE, lw=0.90)
     ax_tr.set_xticks([]); ax_tr.set_yticks([])
     fp.clean_axes(ax_tr, x_arrow=True, y_arrow=True)
 
-    ax.text(0.180, 0.486, "Micro View Vh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK)
-    ax.text(0.180, 0.282, "Phase Q [2,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
-    ax.text(0.180, 0.220, "Trans. [5,2048]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.494, "Micro View Vh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    ax.text(0.180, 0.292, "Phase Q [2,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.230, "Trans. [5,2048]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
-    # Stage 1 -> Stage 2 split arrows into 2D & 1D sub-branches
-    fp.arrow(ax, [(0.242, 0.800), (0.264, 0.800)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.242, 0.655), (0.264, 0.655)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.242, 0.390), (0.264, 0.390)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.242, 0.245), (0.264, 0.245)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    # Stage 1 -> Stage 2 arrows into standardized modular branches
+    fp.arrow(ax, [(0.242, 0.822), (0.268, 0.822)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    # PSD + ACorr split bus into two Amber Conv1d stacks
+    ax.plot([0.242, 0.252], [0.668, 0.668], color=BLK, lw=0.95, zorder=4)
+    ax.plot([0.252, 0.252], [0.616, 0.718], color=BLK, lw=0.95, zorder=4)
+    fp.arrow(ax, [(0.252, 0.718), (0.268, 0.718)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
+    fp.arrow(ax, [(0.252, 0.616), (0.268, 0.616)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
+    # Hardware 2D & 1D inputs
+    fp.arrow(ax, [(0.242, 0.402), (0.268, 0.402)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    fp.arrow(ax, [(0.242, 0.248), (0.268, 0.248)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
 
     # -------------------------------------------------------------------------
-    # STAGE 2: Explicitly Annotated Multi-Branch GroupNorm Encoders (Exact PyTorch Arch!)
+    # STAGE 2: Standardized Color-Coded Modular Blocks (Parameters Only!)
     # -------------------------------------------------------------------------
     # --- Top Container: Protocol Encoder E_p ---
-    ax.add_patch(FancyBboxPatch((0.260, 0.565), 0.332, 0.342, boxstyle="round,pad=0.004,rounding_size=0.010",
+    ax.add_patch(FancyBboxPatch((0.260, 0.568), 0.332, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
                                 fc="#F8FAFC", ec="#B8C4D4", lw=0.95, zorder=1))
-    ax.text(0.426, 0.885, "Protocol Encoder Ep (GN8 + SiLU)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.426, 0.892, "Protocol Encoder Ep", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
 
-    # 2D STFT ResNet branch
-    fp.box(ax, 0.268, 0.742, 0.212, 0.114, fc=WHITE, ec=CHAR, lw=0.90, r=0.008)
-    ax.text(0.374, 0.822, "4\u00d7 Res2d (3\u00d73) + GeM2d", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.374, 0.770, "Ch: 1\u219232\u219264\u2192128\u2192224", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    # Branch 1: STFT 2D -> Blue Res2d stack + Green GeM bar
+    draw_mod_block(0.268, 0.788, 0.168, 0.068, C_RES_FC, C_RES_EC, stacked=True)
+    ax.text(0.352, 0.822, "32\u219264\u2192128\u2192224", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
+    ax.plot([0.439, 0.450], [0.822, 0.822], color=CHAR, lw=0.95, zorder=4)
+    draw_mod_block(0.450, 0.788, 0.015, 0.068, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
 
-    # 1D PSD + ACorr Conv1d branch
-    fp.box(ax, 0.268, 0.588, 0.212, 0.114, fc=WHITE, ec=CHAR, lw=0.90, r=0.008)
-    ax.text(0.374, 0.668, "4\u00d7/3\u00d7 Conv1d (s=2)+GeM1d", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.374, 0.616, "PSD\u2192128, ACorr\u219264", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    # Branch 2: PSD 1D -> Amber Conv1d stack + Green GeM bar
+    draw_mod_block(0.268, 0.686, 0.168, 0.062, C_C1D_FC, C_C1D_EC, stacked=True)
+    ax.text(0.352, 0.717, "4\u00d7, k9\u20135 \u2192 128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
+    ax.plot([0.439, 0.450], [0.717, 0.717], color=CHAR, lw=0.95, zorder=4)
+    draw_mod_block(0.450, 0.686, 0.015, 0.062, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
 
-    # Fusion + MLP Projection -> z_p
-    fp.box(ax, 0.502, 0.618, 0.082, 0.214, fc=PALE, ec=CHAR, lw=0.95, r=0.008)
-    ax.text(0.543, 0.795, "Cat 416", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.543, 0.740, "FC-LN", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax.text(0.543, 0.692, "256\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.543, 0.645, "zp (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    # Branch 3: ACorr 1D -> Amber Conv1d stack + Green GeM bar
+    draw_mod_block(0.268, 0.584, 0.168, 0.062, C_C1D_FC, C_C1D_EC, stacked=True)
+    ax.text(0.352, 0.615, "3\u00d7, k7\u20133 \u2192 64", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
+    ax.plot([0.439, 0.450], [0.615, 0.615], color=CHAR, lw=0.95, zorder=4)
+    draw_mod_block(0.450, 0.584, 0.015, 0.062, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
 
-    fp.arrow(ax, [(0.480, 0.799), (0.502, 0.799)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
-    fp.arrow(ax, [(0.480, 0.645), (0.502, 0.645)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    # Merge collector bus (Ep) -> straight center flow into Purple MLP-LN block
+    for y_b in (0.822, 0.717, 0.615):
+        ax.plot([0.465, 0.480], [y_b, y_b], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.480, 0.480], [0.615, 0.822], color=BLK, lw=0.90, zorder=4)
+    fp.arrow(ax, [(0.480, 0.717), (0.511, 0.717)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
+
+    draw_mod_block(0.511, 0.623, 0.073, 0.188, C_MLP_FC, C_MLP_EC, stacked=False, r=0.008)
+    ax.text(0.5475, 0.769, "416", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.5475, 0.717, "\u2192 128", ha="center", va="center", fontsize=9.0, color=C_MLP_EC, zorder=5)
+    ax.text(0.5475, 0.663, "zp (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
 
     # --- Bottom Container: Hardware Encoder E_h ---
-    ax.add_patch(FancyBboxPatch((0.260, 0.155), 0.332, 0.342, boxstyle="round,pad=0.004,rounding_size=0.010",
+    ax.add_patch(FancyBboxPatch((0.260, 0.172), 0.332, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
                                 fc="#F3F7FC", ec=OURS_C, lw=1.00, zorder=1))
-    ax.text(0.426, 0.475, "Hardware Encoder Eh (GN8 + SiLU)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.426, 0.496, "Hardware Encoder Eh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
 
-    # 2D Dual-Dilation Phase-Quotient branch
-    fp.box(ax, 0.268, 0.332, 0.212, 0.114, fc=WHITE, ec=OURS_C, lw=0.90, r=0.008)
-    ax.text(0.374, 0.412, "Dil.(1,2)+4\u00d7Res2d+GeM", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
-    ax.text(0.374, 0.360, "Ch: 2\u219264\u2192128\u2192192\u2192256", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    # Branch 1: Phase Q 2D -> Teal Dil.(1,2) Stem + Blue Res2d stack + Green GeM bar
+    draw_mod_block(0.268, 0.352, 0.036, 0.098, C_DIL_FC, C_DIL_EC, stacked=False, r=0.006)
+    ax.text(0.286, 0.401, "64", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_DIL_EC, zorder=5)
+    ax.plot([0.304, 0.312], [0.401, 0.401], color=CHAR, lw=0.95, zorder=4)
 
-    # 1D Transient Conv1d branch
-    fp.box(ax, 0.268, 0.178, 0.212, 0.114, fc=WHITE, ec=OURS_C, lw=0.90, r=0.008)
-    ax.text(0.374, 0.258, "5\u00d7 Conv1d (k=7/5, s=2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
-    ax.text(0.374, 0.206, "Ch: 5\u219232\u219264\u2192128, GeM", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    draw_mod_block(0.312, 0.352, 0.124, 0.098, C_RES_FC, C_RES_EC, stacked=True)
+    ax.text(0.374, 0.422, "64\u2192128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
+    ax.text(0.374, 0.378, "\u2192192\u2192256", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
+    ax.plot([0.439, 0.450], [0.401, 0.401], color=CHAR, lw=0.95, zorder=4)
+    draw_mod_block(0.450, 0.352, 0.015, 0.098, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
 
-    # Residual Gated Fusion + MLP Projection -> z_h
-    fp.box(ax, 0.502, 0.208, 0.082, 0.214, fc=OURS_TINT, ec=OURS_C, lw=0.95, r=0.008)
-    ax.text(0.543, 0.385, "Cat 384", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.543, 0.330, "\u03c3-Gate", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
-    ax.text(0.543, 0.282, "256\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.543, 0.235, "zh (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    # Branch 2: Transient 1D -> Amber Conv1d stack + Green GeM bar
+    draw_mod_block(0.268, 0.208, 0.168, 0.078, C_C1D_FC, C_C1D_EC, stacked=True)
+    ax.text(0.352, 0.247, "5\u00d7, k7\u20135 \u2192 128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
+    ax.plot([0.439, 0.450], [0.247, 0.247], color=CHAR, lw=0.95, zorder=4)
+    draw_mod_block(0.450, 0.208, 0.015, 0.078, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
 
-    fp.arrow(ax, [(0.480, 0.389), (0.502, 0.389)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
-    fp.arrow(ax, [(0.480, 0.235), (0.502, 0.235)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    # Merge collector bus (Eh) -> Coral sigma-Gate circle -> visible shaft -> Purple MLP-LN block
+    ax.plot([0.465, 0.480], [0.401, 0.401], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.465, 0.480], [0.247, 0.247], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.480, 0.480], [0.247, 0.401], color=BLK, lw=0.90, zorder=4)
+    # Circular Coral sigma-Gate badge at exact merge center
+    gx, gy = 0.480, 0.334
+    rx_g = 0.0130
+    ax.add_patch(Ellipse((gx, gy), width=2 * rx_g, height=2 * rx_g * (W_PRINT / H_IN),
+                         fc=C_GAT_FC, ec=C_GAT_EC, lw=1.05, zorder=5))
+    ax.text(gx, gy, "\u03c3", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_GAT_EC, zorder=6)
+    fp.arrow(ax, [(gx + rx_g, gy), (0.511, gy)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
+
+    draw_mod_block(0.511, 0.240, 0.073, 0.188, C_MLP_FC, C_MLP_EC, stacked=False, r=0.008)
+    ax.text(0.5475, 0.386, "384", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.5475, 0.334, "\u2192 128", ha="center", va="center", fontsize=9.0, color=C_MLP_EC, zorder=5)
+    ax.text(0.5475, 0.280, "zh (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
 
     # -------------------------------------------------------------------------
     # STAGE 3: Guarded Asym-MOSD — Stiefel Basis U, Bridge B, and N_m=1 Mask Gate
     # -------------------------------------------------------------------------
-    ax.add_patch(FancyBboxPatch((0.610, 0.155), 0.198, 0.398, boxstyle="round,pad=0.004,rounding_size=0.012",
+    ax.add_patch(FancyBboxPatch((0.610, 0.172), 0.198, 0.390, boxstyle="round,pad=0.004,rounding_size=0.012",
                                 fc=PALE_SLATE, ec=OURS_C, lw=1.30, zorder=1))
 
-    sub_poly = Polygon([(0.624, 0.295), (0.734, 0.295), (0.762, 0.358), (0.652, 0.358)],
+    sub_poly = Polygon([(0.624, 0.308), (0.734, 0.308), (0.762, 0.370), (0.652, 0.370)],
                        closed=True, fc=WHITE, ec=SLATE, lw=0.95, zorder=3)
     ax.add_patch(sub_poly)
-    ox, oy = 0.666, 0.322
-    fp.arrow(ax, [(ox, oy), (ox, 0.478)], color=OURS_C, lw=1.25, head_pt=5.0, width_pt=3.4)
+    ox, oy = 0.666, 0.334
+    fp.arrow(ax, [(ox, oy), (ox, 0.486)], color=OURS_C, lw=1.25, head_pt=5.0, width_pt=3.4)
     fp.arrow(ax, [(ox, oy), (0.730, oy)], color=CHAR, lw=1.10, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(ox, oy), (0.730, 0.462)], color=DGRAY, lw=1.00, head_pt=4.6, width_pt=3.2)
-    ax.plot([0.730, 0.730], [oy, 0.462], color=MGRAY, lw=0.75, ls="--", zorder=4)
-    ax.plot([ox, 0.730], [0.462, 0.462], color=MGRAY, lw=0.75, ls="--", zorder=4)
+    fp.arrow(ax, [(ox, oy), (0.730, 0.470)], color=DGRAY, lw=1.00, head_pt=4.6, width_pt=3.2)
+    ax.plot([0.730, 0.730], [oy, 0.470], color=MGRAY, lw=0.75, ls="--", zorder=4)
+    ax.plot([ox, 0.730], [0.470, 0.470], color=MGRAY, lw=0.75, ls="--", zorder=4)
     ax.plot([ox, ox + 0.011, ox + 0.011], [oy + 0.022, oy + 0.022, oy], color=OURS_C, lw=0.80, zorder=4)
 
-    fp.arrow(ax, [(0.584, 0.322), (0.662, 0.322)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
-    draw_vec_bar(ax, 0.784, 0.440, 0.013, 0.120, n_cells=6, fc=OURS_C, ec=BLK, lw=0.85, zorder=5)
-    fp.arrow(ax, [(ox, 0.478), (0.760, 0.478), (0.760, 0.440), (0.784, 0.440)], color=OURS_C, lw=1.05, head_pt=4.4, width_pt=3.0)
-    fp.arrow(ax, [(0.636, 0.345), (0.636, 0.678)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
+    fp.arrow(ax, [(0.584, 0.334), (0.662, 0.334)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    draw_vec_bar(ax, 0.784, 0.448, 0.013, 0.118, n_cells=6, fc=OURS_C, ec=BLK, lw=0.85, zorder=5)
+    fp.arrow(ax, [(ox, 0.486), (0.760, 0.486), (0.760, 0.448), (0.784, 0.448)], color=OURS_C, lw=1.05, head_pt=4.4, width_pt=3.0)
+    fp.arrow(ax, [(0.636, 0.358), (0.636, 0.684)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
 
-    ax.text(0.710, 0.520, "Ortho. Residual (128)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=6)
-    ax.text(0.709, 0.258, "QR Stiefel U (128\u00d7r)", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
+    ax.text(0.710, 0.528, "Ortho. Residual (128)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=6)
+    ax.text(0.709, 0.270, "QR Stiefel U (128\u00d7r)", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
 
-    ax.plot([0.622, 0.796], [0.218, 0.218], color=CRIM, lw=1.00, ls="--", zorder=4)
-    ax.text(0.709, 0.184, "Single-Unit Mask (r\u226416)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=6)
+    ax.plot([0.622, 0.796], [0.232, 0.232], color=CRIM, lw=1.00, ls="--", zorder=4)
+    ax.text(0.709, 0.198, "Single-Unit Mask (r\u226416)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=6)
 
-    draw_trapezoid(ax, 0.608, 0.735, 0.082, 0.122, 0.086, fc=WHITE, ec=OURS_C, lw=1.05, zorder=4)
-    ax.text(0.648, 0.755, "Bridge", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.648, 0.708, "r\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    draw_trapezoid(ax, 0.608, 0.742, 0.082, 0.120, 0.084, fc=WHITE, ec=OURS_C, lw=1.05, zorder=4)
+    ax.text(0.648, 0.762, "Bridge", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.648, 0.716, "r\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
 
-    cx_cos, cy_cos = 0.758, 0.735
+    cx_cos, cy_cos = 0.758, 0.742
     ax.add_patch(Ellipse((cx_cos, cy_cos), width=0.052, height=0.052 * (W_PRINT / H_IN),
                          fc=WHITE, ec=OURS_C, lw=1.10, zorder=4))
     ax.text(cx_cos, cy_cos, "cos", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
-    ax.text(0.728, 0.625, "Bridge Score sbr", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
+    ax.text(0.728, 0.634, "Bridge Score sbr", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.arrow(ax, [(0.584, 0.735), (0.598, 0.735), (0.598, 0.872), (0.818, 0.872), (0.818, 0.810), (0.832, 0.810)],
+    fp.arrow(ax, [(0.584, 0.717), (0.598, 0.717), (0.598, 0.878), (0.818, 0.878), (0.818, 0.816), (0.832, 0.816)],
              color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
-    ax.text(0.708, 0.900, "Protocol Emb. zp (128, sg)", ha="center", va="center", fontsize=9.0, color=BLK)
-    fp.arrow(ax, [(0.758, 0.872), (0.758, 0.794)], color=CRIM, lw=1.05, ls="--", head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.690, 0.735), (0.732, 0.735)], color=OURS_C, lw=1.10, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.784, 0.735), (0.832, 0.735)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
-    fp.arrow(ax, [(0.797, 0.440), (0.832, 0.440)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
+    ax.text(0.708, 0.906, "Protocol Emb. zp (128, sg)", ha="center", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.758, 0.878), (0.758, 0.800)], color=CRIM, lw=1.05, ls="--", head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.690, 0.742), (0.732, 0.742)], color=OURS_C, lw=1.10, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.784, 0.742), (0.832, 0.742)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
+    fp.arrow(ax, [(0.797, 0.448), (0.832, 0.448)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
 
     # -------------------------------------------------------------------------
     # STAGE 4: Dual-Stage Heads & 2D Empirical-Bayes Joint Router
     # -------------------------------------------------------------------------
-    fp.box(ax, 0.832, 0.692, 0.144, 0.168, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
-    ax.text(0.904, 0.822, "Cosine Energy", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.904, 0.770, "Scale 16, T=0.15", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.904, 0.720, "Model Score sm", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
+    fp.box(ax, 0.832, 0.700, 0.144, 0.164, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
+    ax.text(0.904, 0.828, "Cosine Energy", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.904, 0.778, "Scale 16, T=0.15", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.904, 0.728, "Model Score sm", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.box(ax, 0.832, 0.422, 0.144, 0.168, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
-    ax.text(0.904, 0.552, "Sub-Center", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.904, 0.500, "ArcFace (K=3)", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.904, 0.450, "Unit Score su", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
+    fp.box(ax, 0.832, 0.432, 0.144, 0.164, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
+    ax.text(0.904, 0.560, "Sub-Center", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.904, 0.510, "ArcFace (K=3)", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.904, 0.460, "Unit Score su", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.arrow(ax, [(0.904, 0.692), (0.904, 0.590)], color=DGRAY, lw=1.05, head_pt=4.8, width_pt=3.4)
-    ax.text(0.914, 0.642, "Post.", ha="left", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.904, 0.700), (0.904, 0.596)], color=DGRAY, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax.text(0.914, 0.650, "Post.", ha="left", va="center", fontsize=9.0, color=BLK)
 
-    fp.box(ax, 0.832, 0.155, 0.144, 0.175, fc=WHITE, ec=CRIM, lw=1.15, r=0.010)
-    ax.text(0.904, 0.292, "2D EB Router", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=5)
-    ax.text(0.904, 0.238, "Joint Top-2 pj", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax.text(0.904, 0.186, "Auth/Rogue/Uns.", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    fp.box(ax, 0.832, 0.172, 0.144, 0.170, fc=WHITE, ec=CRIM, lw=1.15, r=0.010)
+    ax.text(0.904, 0.305, "2D EB Router", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=5)
+    ax.text(0.904, 0.252, "Joint Top-2 pj", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    ax.text(0.904, 0.200, "Auth/Rogue/Uns.", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
 
-    fp.arrow(ax, [(0.904, 0.422), (0.904, 0.330)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
-    ax.text(0.914, 0.376, "Unit", ha="left", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.904, 0.432), (0.904, 0.342)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax.text(0.914, 0.388, "Unit", ha="left", va="center", fontsize=9.0, color=BLK)
 
-    fp.arrow(ax, [(0.976, 0.775), (0.992, 0.775), (0.992, 0.242), (0.976, 0.242)],
+    fp.arrow(ax, [(0.976, 0.782), (0.992, 0.782), (0.992, 0.256), (0.976, 0.256)],
              color=OURS_C, lw=1.05, head_pt=4.6, width_pt=3.2)
 
-    fp.arrow_legend(
-        ax,
-        [
-            (BLK, "-", "Primary Forward Flow"),
-            (OURS_C, "-", "Orthogonal / Score Flow"),
-            (CRIM, "--", "Stop-Gradient / Single-Unit Mask"),
-        ],
-        x0=0.008, y=0.015, w=0.984, h=0.082, sz=9.0,
-    )
+    # -------------------------------------------------------------------------
+    # UNIFIED TWO-ROW BOTTOM LEGEND: Row 1 = Modular Layer Blocks; Row 2 = Flow Arrows
+    # -------------------------------------------------------------------------
+    ax.add_patch(FancyBboxPatch((0.008, 0.008), 0.984, 0.130,
+                                boxstyle="round,pad=0.0,rounding_size=0.008",
+                                fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
+    ax.plot([0.020, 0.980], [0.072, 0.072], color="#E2E6EC", lw=0.70, zorder=2)
+
+    # Row 1: Modular layer block symbols (equally spaced, pure visual key)
+    y_r1 = 0.105
+    sw_w, sw_h = 0.020, 0.036
+    block_key = [
+        (0.032, C_RES_FC, C_RES_EC, "rect", "Res2d (3\u00d73)"),
+        (0.188, C_C1D_FC, C_C1D_EC, "rect", "Conv1d (s=2)"),
+        (0.356, C_DIL_FC, C_DIL_EC, "rect", "Dil. (1,2)"),
+        (0.492, C_GEM_FC, C_GEM_EC, "bar",  "GeM Pool"),
+        (0.626, C_MLP_FC, C_MLP_EC, "rect", "MLP-LN (256\u2192128)"),
+        (0.860, C_GAT_FC, C_GAT_EC, "circ", "\u03c3-Gate"),
+    ]
+    for bx, bfc, bec, kind, blbl in block_key:
+        if kind == "rect":
+            ax.add_patch(FancyBboxPatch((bx, y_r1 - 0.5 * sw_h), sw_w, sw_h,
+                                        boxstyle="round,pad=0.0,rounding_size=0.004",
+                                        fc=bfc, ec=bec, lw=0.90, zorder=3))
+            tx = bx + sw_w + 0.008
+        elif kind == "bar":
+            ax.add_patch(FancyBboxPatch((bx + 0.004, y_r1 - 0.5 * sw_h), 0.011, sw_h,
+                                        boxstyle="round,pad=0.0,rounding_size=0.003",
+                                        fc=bfc, ec=bec, lw=0.90, zorder=3))
+            tx = bx + 0.015 + 0.008
+        else:
+            rx_k = 0.0105
+            ax.add_patch(Ellipse((bx + rx_k, y_r1), width=2 * rx_k, height=2 * rx_k * (W_PRINT / H_IN),
+                                 fc=bfc, ec=bec, lw=0.95, zorder=3))
+            ax.text(bx + rx_k, y_r1, "\u03c3", ha="center", va="center", fontsize=9.0, fontweight="bold", color=bec, zorder=4)
+            tx = bx + 2 * rx_k + 0.008
+        ax.text(tx, y_r1, blbl, ha="left", va="center", fontsize=9.0, color=BLK, zorder=4)
+
+    # Row 2: Flow arrow legend
+    y_r2 = 0.039
+    arrow_key = [
+        (0.068, BLK, "-", "Primary Forward Flow"),
+        (0.360, OURS_C, "-", "Orthogonal / Score Flow"),
+        (0.654, CRIM, "--", "Stop-Gradient / Single-Unit Mask"),
+    ]
+    for ax0, acol, als, albl in arrow_key:
+        fp.arrow(ax, [(ax0, y_r2), (ax0 + 0.044, y_r2)], color=acol, lw=1.15, ls=als, head_pt=4.6, width_pt=3.2)
+        ax.text(ax0 + 0.054, y_r2, albl, ha="left", va="center", fontsize=9.0, color=BLK, zorder=4)
+
     save_fig(fig, "fig2_architecture")
 
 
