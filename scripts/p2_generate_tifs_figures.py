@@ -189,75 +189,81 @@ def draw_vec_bar(ax: plt.Axes, x: float, cy: float, w: float, h: float, n_cells:
 
 
 # =============================================================================
-# FIG. 1: End-to-End Connected Physical Scene -> Real Signals -> Fleet & 2D Plane
+# FIG. 1: Symmetric 3-Column Physical Scene -> Real Signals -> Fleet & 2D Plane
 # =============================================================================
 def build_fig1() -> None:
     sig = np.load(SIG_NPZ)
-    H_IN = 2.90
+    H_IN = 2.94
     fig = plt.figure(figsize=(W_PRINT, H_IN), facecolor=WHITE)
 
-    # Single unified open canvas — ZERO rigid vertical dividing walls cutting logic apart!
     ax_bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
 
+    # Shared global horizontal symmetry rails across ALL 3 columns:
+    #   Top band:    y in [0.605, 0.900] (mid = 0.752)
+    #   Bottom band: y in [0.220, 0.505] (mid = 0.362)
+    #   Subcaptions: y = 0.112
+    #   Legend bar:  y = 0.032 (divider at 0.068)
+
     # -------------------------------------------------------------------------
-    # Zone (a): Real Low-Altitude Passive RF Interception Scene (0.005..0.295)
+    # Column (a): Symmetric 2x2 Quadrant Airspace Interception (x in [0.008, 0.288])
     # -------------------------------------------------------------------------
-    ax_a = fig.add_axes([0.005, 0.16, 0.290, 0.80])
+    ax_a = fig.add_axes([0.008, 0.205, 0.280, 0.715])
     ax_a.set_xlim(0, 1); ax_a.set_ylim(0, 1); ax_a.axis("off")
-    a_aspect = (0.290 * W_PRINT) / (0.80 * H_IN)
+    a_aspect = (0.280 * W_PRINT) / (0.715 * H_IN)
 
-    # Subtle ground line
-    ax_a.plot([0.04, 0.96], [0.10, 0.10], color=LGRAY, lw=0.80, zorder=1)
+    # Subtle symmetric outer card framing the 2x2 physical interception scene
+    ax_a.add_patch(FancyBboxPatch((0.015, 0.015), 0.970, 0.970, boxstyle="round,pad=0.005,rounding_size=0.025",
+                                  fc=WHITE, ec="#DCE2EA", lw=0.85, zorder=0))
 
-    # Realistic studio hardware cutouts (1.000x true aspect ratio, zero AI residue)
-    place_rgba(ax_a, ASSETS_DIR / "hw_uav_fleet.png", 0.23, 0.77, 0.36, a_aspect, zorder=4)
-    ax_a.scatter([0.05], [0.95], s=32, color=SLATE, edgecolors=BLK, lw=0.5, marker="o", zorder=6)
-    ax_a.text(0.10, 0.95, "Authorized", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
+    # Top-Left (Authorized) & Top-Right (Same-Model Rogue) — strictly symmetric x=0.25 vs 0.75, y=0.72
+    place_rgba(ax_a, ASSETS_DIR / "hw_uav_fleet.png", 0.25, 0.72, 0.28, a_aspect, zorder=4)
+    ax_a.scatter([0.07], [0.945], s=28, color=SLATE, edgecolors=BLK, lw=0.5, marker="o", zorder=6)
+    ax_a.text(0.12, 0.945, "Authorized", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
 
-    place_rgba(ax_a, ASSETS_DIR / "hw_uav_fleet.png", 0.76, 0.77, 0.36, a_aspect, zorder=4)
-    ax_a.scatter([0.59], [0.95], s=34, facecolors=WHITE, edgecolors=CHAR, lw=1.15, marker="s", zorder=6)
-    ax_a.text(0.64, 0.95, "Rogue", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
+    place_rgba(ax_a, ASSETS_DIR / "hw_uav_fleet.png", 0.75, 0.72, 0.28, a_aspect, zorder=4)
+    ax_a.scatter([0.60], [0.945], s=30, facecolors=WHITE, edgecolors=CHAR, lw=1.15, marker="s", zorder=6)
+    ax_a.text(0.65, 0.945, "Rogue", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
 
-    place_rgba(ax_a, ASSETS_DIR / "hw_uav_unseen.png", 0.24, 0.40, 0.37, a_aspect, zorder=4)
-    ax_a.scatter([0.05], [0.57], s=36, color=CRIM, edgecolors=BLK, lw=0.5, marker="^", zorder=6)
-    ax_a.text(0.10, 0.57, "Unseen", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
+    # Centered symmetric link between Authorized and Rogue (wide-open clearance above drone PNG boxes!)
+    fp.arrow(ax_a, [(0.44, 0.72), (0.56, 0.72)], color=CRIM, lw=0.95, ls="--", double=True, head_pt=4.0, width_pt=2.8)
+    ax_a.text(0.50, 0.875, "Same model", ha="center", va="center", fontsize=9.0, color=CRIM, zorder=6)
 
-    place_rgba(ax_a, ASSETS_DIR / "hw_usrp_rx.png", 0.76, 0.25, 0.34, a_aspect, zorder=4)
-    ax_a.text(0.76, 0.035, "Passive Rx", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
+    # Bottom-Left (Unseen Model) & Bottom-Right (Passive Rx) — strictly symmetric x=0.25 vs 0.75, y=0.28
+    place_rgba(ax_a, ASSETS_DIR / "hw_uav_unseen.png", 0.25, 0.30, 0.34, a_aspect, zorder=4)
+    ax_a.scatter([0.07], [0.475], s=32, color=CRIM, edgecolors=BLK, lw=0.5, marker="^", zorder=6)
+    ax_a.text(0.12, 0.475, "Unseen", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
+    ax_a.text(0.25, 0.085, "New protocol", ha="center", va="center", fontsize=9.0, color=CRIM, zorder=6)
 
-    # RF propagation wave arcs + physical wireless links to SDR antenna tip
-    ant_x, ant_y = 0.74, 0.42
-    for r_arc in (0.06, 0.11):
-        ax_a.add_patch(Arc((ant_x, ant_y), r_arc * 1.4, r_arc * 1.4 * a_aspect,
-                           angle=0, theta1=75, theta2=190, color=DGRAY, lw=0.8, ls="-", zorder=3))
-    ax_a.plot([0.34, ant_x - 0.08], [0.68, ant_y + 0.03], color=SLATE, lw=0.95, ls="--", zorder=2)
-    ax_a.plot([0.78, ant_x + 0.02], [0.66, ant_y + 0.07], color=DGRAY, lw=0.95, ls="--", zorder=2)
-    ax_a.plot([0.43, ant_x - 0.08], [0.39, ant_y - 0.01], color=CRIM, lw=0.95, ls=":", zorder=2)
-    fp.arrow(ax_a, [(0.44, 0.77), (0.55, 0.77)], color=CRIM, lw=0.95, ls="--", double=True, head_pt=4.2, width_pt=3.0)
-    ax_a.text(0.57, 0.61, "RF", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
-    ax_a.text(0.19, 0.175, "Same model,\ndiff. hardware", ha="center", va="center",
-              fontsize=9.0, color=BLK, linespacing=1.20, zorder=6)
+    place_rgba(ax_a, ASSETS_DIR / "hw_usrp_rx.png", 0.75, 0.29, 0.32, a_aspect, zorder=4)
+    ax_a.text(0.75, 0.085, "Passive Rx", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=6)
 
-    # -------------------------------------------------------------------------
-    # Logical Link (a) -> Processor Chip -> (b): Real Signal Extraction Chain!
-    # -------------------------------------------------------------------------
-    # From Passive Rx output port (x=0.275, y=0.335 on figure) -> Signal Processor Chip -> splits into Macro & Micro plots
-    fp.box(ax_bg, 0.296, 0.455, 0.066, 0.175, fc=PALE, ec=CHAR, lw=0.95, r=0.010)
-    ax_bg.text(0.329, 0.542, "Dual\nViews", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, linespacing=1.18, zorder=6)
-
-    # Orthogonal swallowtail guide from Passive Rx front port -> Dual Views processor chip
-    fp.arrow(ax_bg, [(0.272, 0.340), (0.329, 0.340), (0.329, 0.455)], color=BLK, lw=1.05, head_pt=5.2, width_pt=3.6)
-    ax_bg.text(0.329, 0.295, "RF Burst", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
-
-    # Split swallowtail guides from Dual Views processor -> Macro Corr. (top) & Micro Phase (bottom)
-    fp.arrow(ax_bg, [(0.329, 0.630), (0.329, 0.790), (0.402, 0.790)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.5)
-    fp.arrow(ax_bg, [(0.362, 0.505), (0.376, 0.505), (0.376, 0.385), (0.402, 0.385)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.5)
+    # Converging RF propagation arcs & rays to USRP antenna tip
+    ant_x, ant_y = 0.73, 0.465
+    for r_arc in (0.055, 0.10):
+        ax_a.add_patch(Arc((ant_x, ant_y), r_arc * 1.35, r_arc * 1.35 * a_aspect,
+                           angle=0, theta1=78, theta2=195, color=DGRAY, lw=0.80, ls="-", zorder=3))
+    ax_a.plot([0.36, ant_x - 0.07], [0.68, ant_y + 0.03], color=SLATE, lw=0.90, ls="--", zorder=2)
+    ax_a.plot([0.75, ant_x + 0.01], [0.65, ant_y + 0.06], color=DGRAY, lw=0.90, ls="--", zorder=2)
+    ax_a.plot([0.43, ant_x - 0.07], [0.32, ant_y - 0.01], color=CRIM, lw=0.90, ls=":", zorder=2)
 
     # -------------------------------------------------------------------------
-    # Zone (b): Real Recorded RF Signatures (Fold 2 DRFF-R2, sealed_hits=0)
+    # Symmetric Center Connector (a) -> Dual Views Processor -> (b)
     # -------------------------------------------------------------------------
-    ax_b1 = fig.add_axes([0.450, 0.655, 0.235, 0.275])
+    fp.box(ax_bg, 0.303, 0.500, 0.062, 0.155, fc=PALE, ec=CHAR, lw=0.95, r=0.010)
+    ax_bg.text(0.334, 0.578, "Dual\nViews", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, linespacing=1.15, zorder=6)
+
+    fp.arrow(ax_bg, [(0.288, 0.388), (0.334, 0.388), (0.334, 0.500)], color=BLK, lw=1.05, head_pt=5.0, width_pt=3.4)
+    ax_bg.text(0.334, 0.340, "RF Burst", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
+
+    # Symmetric upper & lower forks from Dual Views -> Macro Corr. (mid 0.778) & Micro Phase (mid 0.388)
+    fp.arrow(ax_bg, [(0.334, 0.655), (0.334, 0.778), (0.396, 0.778)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.4)
+    fp.arrow(ax_bg, [(0.365, 0.540), (0.380, 0.540), (0.380, 0.388), (0.396, 0.388)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.4)
+
+    # -------------------------------------------------------------------------
+    # Column (b): Real Recorded RF Signatures — Exact Symmetric Top/Bottom Bands
+    # -------------------------------------------------------------------------
+    ax_b1 = fig.add_axes([0.440, 0.640, 0.236, 0.275])
     lags = np.arange(15, 155)
     ac_a = sig["auth_acorr_all"].mean(0)[15:155]
     ac_r = sig["rogue_acorr_all"].mean(0)[15:155]
@@ -268,15 +274,15 @@ def build_fig1() -> None:
     ax_b1.plot(lags, ac_u, color=CRIM, lw=1.10, ls=":", zorder=5)
     ax_b1.scatter([33, 133], [ac_a[33 - 15], ac_r[133 - 15]], s=18, color=SLATE, zorder=6)
     ax_b1.scatter([55, 77], [ac_u[55 - 15], ac_u[77 - 15]], s=20, color=CRIM, marker="^", zorder=6)
-    ax_b1.text(106, 1.92, "Unseen shift", ha="center", va="center", fontsize=9.0, color=BLK, zorder=7)
-    ax_b1.text(107, 1.18, "Shared", ha="center", va="center", fontsize=9.0, color=BLK, zorder=7)
+    ax_b1.text(108, 1.92, "Unseen shift", ha="center", va="center", fontsize=9.0, color=CRIM, zorder=7)
+    ax_b1.text(108, 1.18, "Shared", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=7)
     ax_b1.set_xlim(12, 158); ax_b1.set_ylim(-0.55, 2.32)
     ax_b1.set_xticks([33, 77, 133]); ax_b1.set_yticks([0.0, 1.0, 2.0])
     ax_b1.set_xlabel("Autocorr. Lag", fontsize=9.0, labelpad=1.2, color=BLK)
     ax_b1.set_ylabel("Macro Corr.", fontsize=9.0, labelpad=1.2, color=BLK)
     fp.clean_axes(ax_b1, x_arrow=True, y_arrow=True)
 
-    ax_b2 = fig.add_axes([0.450, 0.268, 0.235, 0.240])
+    ax_b2 = fig.add_axes([0.440, 0.268, 0.236, 0.245])
     ns = np.arange(0, 150)
     tr_a = sig["auth_trans_all"][:, 2, :150].mean(0)
     tr_r = sig["rogue_trans_all"][:, 2, :150].mean(0)
@@ -284,29 +290,27 @@ def build_fig1() -> None:
     ax_b2.plot(ns, tr_r, color=CHAR, lw=1.00, ls="--", zorder=3)
     ax_b2.axhline(tr_a.mean(), color=SLATE, lw=0.75, ls=":", alpha=0.85, zorder=2)
     ax_b2.axhline(tr_r.mean(), color=CRIM, lw=0.75, ls=":", alpha=0.85, zorder=2)
-    ax_b2.text(78, 0.24, "Hardware gap", ha="center", va="center", fontsize=9.0, color=BLK, bbox=WPILL, zorder=6)
+    ax_b2.text(78, 0.23, "Hardware gap", ha="center", va="center", fontsize=9.0, color=BLK, bbox=WPILL, zorder=6)
     ax_b2.set_xlim(-6, 156); ax_b2.set_ylim(0.14, 0.94)
     ax_b2.set_xticks([25, 75, 125]); ax_b2.set_yticks([0.3, 0.6, 0.9])
     ax_b2.set_xlabel("Post-Onset Sample", fontsize=9.0, labelpad=1.2, color=BLK)
     ax_b2.set_ylabel("Micro Phase", fontsize=9.0, labelpad=1.2, color=BLK)
     fp.clean_axes(ax_b2, x_arrow=True, y_arrow=True)
 
-    # -------------------------------------------------------------------------
-    # Logical Link (b) -> (c): Extracted Macro/Micro Features Drive the 2D Plane!
-    # -------------------------------------------------------------------------
-    # Top Macro feature -> routes into Stage-1 Model Score of 2D Decision Plane
-    fp.arrow(ax_bg, [(0.692, 0.785), (0.715, 0.785), (0.715, 0.445), (0.756, 0.445)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.5)
-    # Bottom Micro feature -> routes directly into Stage-2 Unit Score of 2D Decision Plane
-    fp.arrow(ax_bg, [(0.692, 0.370), (0.756, 0.370)], color=SLATE, lw=1.05, head_pt=5.0, width_pt=3.5)
+    # Symmetric routing arrows (b) -> (c)
+    fp.arrow(ax_bg, [(0.684, 0.778), (0.706, 0.778), (0.706, 0.440), (0.742, 0.440)], color=SLATE, lw=1.05, head_pt=4.8, width_pt=3.4)
+    fp.arrow(ax_bg, [(0.684, 0.365), (0.742, 0.365)], color=SLATE, lw=1.05, head_pt=4.8, width_pt=3.4)
 
     # -------------------------------------------------------------------------
-    # Zone (c): Heterogeneous Fleet Split --(guides)--> Orthogonal 2D Decision Plane
+    # Column (c): Symmetrically Aligned Fleet Split Card + 2D Decision Plane
     # -------------------------------------------------------------------------
-    ax_c1 = fig.add_axes([0.742, 0.635, 0.250, 0.320])
+    ax_c1 = fig.add_axes([0.742, 0.640, 0.248, 0.280])
     ax_c1.set_xlim(0, 1); ax_c1.set_ylim(0, 1); ax_c1.axis("off")
-    ax_c1.text(0.50, 0.94, "Fleet Enrollment Split", ha="center", va="center", fontsize=9.1, fontweight="bold", color=BLK)
+    ax_c1.add_patch(FancyBboxPatch((0.015, 0.015), 0.970, 0.970, boxstyle="round,pad=0.005,rounding_size=0.025",
+                                   fc=WHITE, ec="#DCE2EA", lw=0.85, zorder=0))
+    ax_c1.text(0.50, 0.90, "Fleet Enrollment Split", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
 
-    ys = [0.75, 0.60, 0.43, 0.29, 0.12]
+    ys = [0.74, 0.60, 0.43, 0.28, 0.11]
     row_specs = [
         ("Multi-Unit", [("o", SLATE), ("o", SLATE), ("o", SLATE), ("s", CHAR)]),
         ("",           [("o", SLATE), ("o", SLATE), ("s", CHAR)]),
@@ -314,27 +318,27 @@ def build_fig1() -> None:
         ("",           [("o", SLATE)]),
         ("Unseen",     [("^", CRIM), ("^", CRIM)]),
     ]
-    ax_c1.add_patch(FancyBboxPatch((0.40, 0.215), 0.57, 0.300, boxstyle="round,pad=0.01,rounding_size=0.02",
-                                   fc=PALE_CRIM, ec=CRIM, lw=0.95, ls="--", zorder=1))
-    ax_c1.text(0.75, 0.365, "Gauge\nnon-ID", ha="center", va="center", fontsize=9.0, color=BLK, linespacing=1.15, zorder=3)
+    ax_c1.add_patch(FancyBboxPatch((0.42, 0.195), 0.535, 0.320, boxstyle="round,pad=0.01,rounding_size=0.02",
+                                   fc=PALE_CRIM, ec=CRIM, lw=0.90, ls="--", zorder=1))
+    ax_c1.text(0.745, 0.355, "Gauge\nnon-ID", ha="center", va="center", fontsize=9.0, color=CRIM, linespacing=1.06, zorder=3)
 
     for y, (rlbl, items) in zip(ys, row_specs):
         if rlbl:
-            ax_c1.text(0.01, y, rlbl, ha="left", va="center", fontsize=9.0, color=BLK)
+            ax_c1.text(0.04, y, rlbl, ha="left", va="center", fontsize=9.0, color=BLK)
         for j, (mk, col) in enumerate(items):
-            xj = 0.47 + j * 0.125
+            xj = 0.48 + j * 0.12
             if mk == "o":
-                ax_c1.scatter([xj], [y], s=28, color=col, edgecolors=BLK, lw=0.5, marker="o", zorder=4)
+                ax_c1.scatter([xj], [y], s=26, color=col, edgecolors=BLK, lw=0.5, marker="o", zorder=4)
             elif mk == "s":
-                ax_c1.scatter([xj], [y], s=30, facecolors=WHITE, edgecolors=col, lw=1.1, marker="s", zorder=4)
+                ax_c1.scatter([xj], [y], s=28, facecolors=WHITE, edgecolors=col, lw=1.1, marker="s", zorder=4)
             else:
-                ax_c1.scatter([xj], [y], s=32, color=col, edgecolors=BLK, lw=0.5, marker="^", zorder=4)
+                ax_c1.scatter([xj], [y], s=30, color=col, edgecolors=BLK, lw=0.5, marker="^", zorder=4)
 
-    # Logical downward arrow from Fleet Enrollment Split -> 2D Decision Plane (mask + calibration!)
-    fp.arrow(ax_bg, [(0.875, 0.630), (0.875, 0.525)], color=CRIM, lw=1.0, ls="--", head_pt=4.8, width_pt=3.4)
-    ax_bg.text(0.890, 0.580, "Guard", ha="left", va="center", fontsize=9.0, color=BLK, zorder=6)
+    # Centered downward Guard arrow directly linking Fleet Split -> 2D Decision Plane
+    fp.arrow(ax_bg, [(0.866, 0.635), (0.866, 0.525)], color=CRIM, lw=1.05, ls="--", head_pt=4.8, width_pt=3.4)
+    ax_bg.text(0.880, 0.580, "Guard", ha="left", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=6)
 
-    ax_c2 = fig.add_axes([0.785, 0.268, 0.200, 0.240])
+    ax_c2 = fig.add_axes([0.774, 0.268, 0.214, 0.245])
     ax_c2.set_xlim(0, 1); ax_c2.set_ylim(0, 1)
     ax_c2.add_patch(Rectangle((0, 0), 0.38, 1.0, fc=PALE_CRIM, ec="none", zorder=0))
     ax_c2.add_patch(Rectangle((0.38, 0), 0.62, 0.50, fc=PALE, ec="none", zorder=0))
@@ -346,249 +350,250 @@ def build_fig1() -> None:
     ax_c2.scatter([0.55, 0.71, 0.86], [0.33, 0.39, 0.30], s=24, facecolors=WHITE, edgecolors=CHAR, lw=1.0, marker="s", zorder=4)
     ax_c2.scatter([0.14, 0.25, 0.19], [0.68, 0.38, 0.20], s=26, color=CRIM, edgecolors=BLK, lw=0.4, marker="^", zorder=4)
 
-    ax_c2.text(0.19, 0.88, "Uns.", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax_c2.text(0.69, 0.90, "Auth.", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax_c2.text(0.69, 0.11, "Rogue", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    ax_c2.text(0.19, 0.88, "Uns.", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=5)
+    ax_c2.text(0.69, 0.89, "Auth.", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax_c2.text(0.69, 0.12, "Rogue", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CHAR, zorder=5)
     ax_c2.set_xticks([]); ax_c2.set_yticks([])
     ax_c2.set_xlabel("Model Score", fontsize=9.0, labelpad=2.0, color=BLK)
     ax_c2.set_ylabel("Unit Score", fontsize=9.0, labelpad=2.0, color=BLK)
     fp.clean_axes(ax_c2, x_arrow=True, y_arrow=True)
 
-    # Panel subcaptions cleanly below axis labels
-    ax_bg.text(0.155, 0.105, "(a) Airspace Interception", ha="center", va="center", fontsize=9.2, color=BLK)
-    ax_bg.text(0.555, 0.105, "(b) Extracted Real Signals", ha="center", va="center", fontsize=9.2, color=BLK)
-    ax_bg.text(0.875, 0.105, "(c) Fleet Split & 2D Plane", ha="center", va="center", fontsize=9.2, color=BLK)
+    # Strictly centered subcaptions at exact column midpoints
+    ax_bg.text(0.148, 0.106, "(a) Airspace Interception", ha="center", va="center", fontsize=9.2, color=BLK)
+    ax_bg.text(0.552, 0.106, "(b) Extracted Real Signals", ha="center", va="center", fontsize=9.2, color=BLK)
+    ax_bg.text(0.866, 0.106, "(c) Fleet Split & 2D Plane", ha="center", va="center", fontsize=9.2, color=BLK)
 
-    # Unified bottom key strip
-    ax_bg.plot([0.012, 0.988], [0.062, 0.062], color=LGRAY, lw=0.75)
-    ax_bg.scatter([0.040], [0.029], s=30, color=SLATE, edgecolors=BLK, lw=0.5, marker="o", zorder=5)
-    ax_bg.text(0.056, 0.029, "Authorized Unit", ha="left", va="center", fontsize=9.0, color=BLK)
-    ax_bg.scatter([0.270], [0.029], s=32, facecolors=WHITE, edgecolors=CHAR, lw=1.15, marker="s", zorder=5)
-    ax_bg.text(0.286, 0.029, "Same-Model Rogue", ha="left", va="center", fontsize=9.0, color=BLK)
-    ax_bg.scatter([0.530], [0.029], s=34, color=CRIM, edgecolors=BLK, lw=0.5, marker="^", zorder=5)
-    ax_bg.text(0.546, 0.029, "Unseen Model", ha="left", va="center", fontsize=9.0, color=BLK)
-    ax_bg.plot([0.740, 0.780], [0.029, 0.029], color=CRIM, lw=1.15, ls="--")
-    ax_bg.text(0.790, 0.029, "Boundary / Guard", ha="left", va="center", fontsize=9.0, color=BLK)
+    # Symmetrically distributed unified bottom key strip
+    ax_bg.plot([0.012, 0.988], [0.065, 0.065], color=LGRAY, lw=0.75)
+    ax_bg.scatter([0.065], [0.030], s=30, color=SLATE, edgecolors=BLK, lw=0.5, marker="o", zorder=5)
+    ax_bg.text(0.081, 0.030, "Authorized Unit", ha="left", va="center", fontsize=9.0, color=BLK)
+    ax_bg.scatter([0.295], [0.030], s=32, facecolors=WHITE, edgecolors=CHAR, lw=1.15, marker="s", zorder=5)
+    ax_bg.text(0.311, 0.030, "Same-Model Rogue", ha="left", va="center", fontsize=9.0, color=BLK)
+    ax_bg.scatter([0.555], [0.030], s=34, color=CRIM, edgecolors=BLK, lw=0.5, marker="^", zorder=5)
+    ax_bg.text(0.571, 0.030, "Unseen Model", ha="left", va="center", fontsize=9.0, color=BLK)
+    ax_bg.plot([0.755, 0.795], [0.030, 0.030], color=CRIM, lw=1.15, ls="--")
+    ax_bg.text(0.805, 0.030, "Boundary / Guard", ha="left", va="center", fontsize=9.0, color=BLK)
 
     save_fig(fig, "fig1_problem_paradigm")
 
 
 # =============================================================================
-# FIG. 2: Real-Signal & Real-Processing OrthoHier-OSR Architecture (Fully Wired)
+# FIG. 2: Fully Annotated OrthoHier-OSR Network Architecture (Exact Layers & Dims)
 # =============================================================================
 def build_fig2() -> None:
     sig = np.load(SIG_NPZ)
-    H_IN = 2.98
+    H_IN = 3.36
     fig = plt.figure(figsize=(W_PRINT, H_IN), facecolor=WHITE)
 
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    # Stage headers with thin neutral guide hairlines (M-85: zero outer stage boxes!)
+    # 4 clean balanced architectural stage headers
     stages = [
-        (0.006, 0.138, "Real Input"),
-        (0.155, 0.372, "Physical Front-End"),
-        (0.390, 0.556, "3D Neural Encoders"),
-        (0.574, 0.792, "Guarded Asym-MOSD"),
-        (0.810, 0.992, "Nested 3-Way Router"),
+        (0.006, 0.244, "1. Input & Dual Views"),
+        (0.258, 0.594, "2. Multi-Branch GN Encoders"),
+        (0.608, 0.810, "3. Guarded Asym-MOSD"),
+        (0.824, 0.994, "4. Dual Heads & Router"),
     ]
     for x0, x1, lbl in stages:
-        ax.plot([x0, x1], [0.918, 0.918], color=LGRAY, lw=0.85)
-        ax.text(0.5 * (x0 + x1), 0.958, lbl, ha="center", va="center", fontsize=9.2, fontweight="bold", color=BLK)
+        ax.plot([x0, x1], [0.928, 0.928], color=LGRAY, lw=0.85)
+        ax.text(0.5 * (x0 + x1), 0.964, lbl, ha="center", va="center", fontsize=9.2, fontweight="bold", color=BLK)
 
     # -------------------------------------------------------------------------
-    # STAGE 1: Real Recorded Complex I/Q Burst Waveform (0.010..0.134)
+    # STAGE 1: Real Recorded I/Q Burst -> Macro Protocol & Micro Hardware Views
     # -------------------------------------------------------------------------
-    ax_iq = fig.add_axes([0.012, 0.425, 0.122, 0.245])
+    ax_iq = fig.add_axes([0.012, 0.420, 0.082, 0.220])
     iq = sig["auth_iq"][:3200]
     env = np.sqrt(iq[:, 0] ** 2 + iq[:, 1] ** 2)
     t_s = np.arange(len(iq))
-    ax_iq.plot(t_s, iq[:, 0], color=LGRAY, lw=0.45, zorder=2)
-    ax_iq.plot(t_s, env, color=SLATE, lw=0.95, zorder=3)
-    ax_iq.axvline(512, color=CRIM, lw=0.95, ls="--", zorder=4)
+    ax_iq.plot(t_s, iq[:, 0], color=LGRAY, lw=0.40, zorder=2)
+    ax_iq.plot(t_s, env, color=SLATE, lw=0.90, zorder=3)
+    ax_iq.axvline(512, color=CRIM, lw=0.90, ls="--", zorder=4)
     ax_iq.set_xlim(0, 3200); ax_iq.set_ylim(-1.95, 2.15)
     ax_iq.set_xticks([]); ax_iq.set_yticks([])
     fp.clean_axes(ax_iq, x_arrow=True, y_arrow=True)
-    ax.text(0.073, 0.380, "Real I/Q Burst", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.073, 0.708, "Onset Trim", ha="center", va="center", fontsize=9.0, color=BLK)
+    ax.text(0.053, 0.678, "Onset 512", ha="center", va="center", fontsize=9.0, color=CRIM)
+    ax.text(0.053, 0.376, "I/Q Burst", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.053, 0.326, "16,384 pts", ha="center", va="center", fontsize=9.0, color=CHAR)
 
-    # Orthogonal split from Real I/Q Burst -> Top Macro Extractor Bus & Bottom Micro Extractor Bus
-    # Top bus explicitly feeds BOTH STFT Mag. AND PSD/Corr. (zero disconnected mini-plots!)
-    fp.arrow(ax, [(0.136, 0.580), (0.152, 0.580), (0.152, 0.740), (0.175, 0.740)], color=BLK, lw=1.05, head_pt=5.0, width_pt=3.5)
-    # Bottom bus explicitly feeds BOTH Phase Quot. AND Transient
-    fp.arrow(ax, [(0.136, 0.510), (0.152, 0.510), (0.152, 0.335), (0.175, 0.335)], color=BLK, lw=1.05, head_pt=5.0, width_pt=3.5)
+    # Split arrows I/Q -> Top Macro View & Bottom Micro View
+    fp.arrow(ax, [(0.096, 0.560), (0.107, 0.560), (0.107, 0.735), (0.118, 0.735)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.096, 0.495), (0.107, 0.495), (0.107, 0.325), (0.118, 0.325)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
 
-    # -------------------------------------------------------------------------
-    # STAGE 2: Real Computed Physical Signal Views (grouped inside thin open containers so bus feeds BOTH views!)
-    # -------------------------------------------------------------------------
-    # Top Macro View container (clean thin frame grouping STFT + PSD + Acorr as one extracted macro bundle)
-    ax.add_patch(FancyBboxPatch((0.175, 0.618), 0.197, 0.242, boxstyle="round,pad=0.003,rounding_size=0.008",
+    # Top Macro View bundle
+    ax.add_patch(FancyBboxPatch((0.118, 0.595), 0.124, 0.280, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_stft = fig.add_axes([0.181, 0.630, 0.089, 0.212])
+    ax_stft = fig.add_axes([0.123, 0.742, 0.054, 0.118])
     ax_stft.imshow(sig["auth_stft"], aspect="auto", origin="lower", cmap=CMAP_SLATE, interpolation="nearest")
     ax_stft.axis("off")
-    ax.add_patch(Rectangle((0.181, 0.630), 0.089, 0.212, fc="none", ec=CHAR, lw=0.70, zorder=5))
+    ax.add_patch(Rectangle((0.123, 0.742), 0.054, 0.118, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_psd = fig.add_axes([0.281, 0.750, 0.083, 0.092])
-    ax_psd.plot(sig["auth_psd_all"].mean(0), color=SLATE, lw=0.95)
+    ax_psd = fig.add_axes([0.184, 0.742, 0.053, 0.118])
+    ax_psd.plot(sig["auth_psd_all"].mean(0), color=SLATE, lw=0.90)
     ax_psd.set_xticks([]); ax_psd.set_yticks([])
     fp.clean_axes(ax_psd, x_arrow=True, y_arrow=True)
 
-    ax_ac = fig.add_axes([0.281, 0.630, 0.083, 0.090])
-    ax_ac.plot(sig["auth_acorr_all"].mean(0)[15:155], color=CHAR, lw=0.90)
-    ax_ac.set_xticks([]); ax_ac.set_yticks([])
-    fp.clean_axes(ax_ac, x_arrow=True, y_arrow=True)
+    ax.text(0.180, 0.896, "Macro View Vp", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.180, 0.692, "STFT [1,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.630, "PSD+ACorr [256]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
-    ax.text(0.225, 0.882, "STFT Mag.", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.323, 0.882, "PSD / Corr.", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.273, 0.585, "Macro Protocol View", ha="center", va="center", fontsize=9.0, color=BLK)
-
-    # Bottom Micro View container (clean thin frame grouping Phase Q + Transient as one extracted micro bundle)
-    ax.add_patch(FancyBboxPatch((0.175, 0.220), 0.197, 0.236, boxstyle="round,pad=0.003,rounding_size=0.008",
+    # Bottom Micro View bundle
+    ax.add_patch(FancyBboxPatch((0.118, 0.185), 0.124, 0.280, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_pq = fig.add_axes([0.181, 0.232, 0.089, 0.208])
+    ax_pq = fig.add_axes([0.123, 0.332, 0.054, 0.118])
     ax_pq.imshow(sig["auth_pq_win"][0], aspect="auto", origin="lower", cmap=CMAP_GRAY_SLATE, vmin=-1, vmax=1, interpolation="nearest")
     ax_pq.axis("off")
-    ax.add_patch(Rectangle((0.181, 0.232), 0.089, 0.208, fc="none", ec=CHAR, lw=0.70, zorder=5))
+    ax.add_patch(Rectangle((0.123, 0.332), 0.054, 0.118, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_tr = fig.add_axes([0.281, 0.232, 0.083, 0.208])
-    ax_tr.plot(sig["auth_trans_all"][:, 2, :150].mean(0), color=SLATE, lw=0.95)
+    ax_tr = fig.add_axes([0.184, 0.332, 0.053, 0.118])
+    ax_tr.plot(sig["auth_trans_all"][:, 2, :150].mean(0), color=SLATE, lw=0.90)
     ax_tr.set_xticks([]); ax_tr.set_yticks([])
     fp.clean_axes(ax_tr, x_arrow=True, y_arrow=True)
 
-    ax.text(0.225, 0.478, "Phase Quot.", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.323, 0.478, "Transient", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.273, 0.188, "Micro Hardware View", ha="center", va="center", fontsize=9.0, color=BLK)
+    ax.text(0.180, 0.486, "Micro View Vh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    ax.text(0.180, 0.282, "Phase Q [2,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.180, 0.220, "Trans. [5,2048]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
-    # Connectors Stage 2 -> Stage 3
-    fp.arrow(ax, [(0.374, 0.740), (0.398, 0.740)], color=BLK, lw=1.05, head_pt=5.2, width_pt=3.6)
-    fp.arrow(ax, [(0.374, 0.335), (0.398, 0.335)], color=BLK, lw=1.05, head_pt=5.2, width_pt=3.6)
-
-    # -------------------------------------------------------------------------
-    # STAGE 3: 3-D Isometric Neural Encoders + GroupNorm Trapezoids + 1-D Vectors
-    # -------------------------------------------------------------------------
-    # Top Lane: Protocol Encoder (3 progressive 3-D slabs -> trapezoid -> 1-D vector bar)
-    draw_3d_slab(ax, 0.400, 0.740, 0.014, 0.195, 0.017, fc=PALE, ec=CHAR)
-    draw_3d_slab(ax, 0.427, 0.740, 0.020, 0.140, 0.017, fc=PALE, ec=CHAR)
-    draw_3d_slab(ax, 0.460, 0.740, 0.025, 0.092, 0.017, fc=PALE, ec=CHAR)
-    draw_trapezoid(ax, 0.498, 0.740, 0.025, 0.102, 0.052, fc=PALE, ec=CHAR, lw=0.85)
-    draw_vec_bar(ax, 0.533, 0.740, 0.014, 0.132, n_cells=6, fc=PALE, ec=CHAR, lw=0.90)
-    ax.text(0.472, 0.585, "Protocol Encoder", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.472, 0.882, "Conv + GroupNorm", ha="center", va="center", fontsize=9.0, color=BLK)
-
-    # Bottom Lane: Hardware Encoder (3 progressive dual-dilation 3-D slabs -> trapezoid -> 1-D vector bar)
-    draw_3d_slab(ax, 0.400, 0.335, 0.014, 0.195, 0.017, fc=PALE, ec=CHAR)
-    draw_3d_slab(ax, 0.427, 0.335, 0.020, 0.140, 0.017, fc=PALE, ec=CHAR)
-    draw_3d_slab(ax, 0.460, 0.335, 0.025, 0.092, 0.017, fc=PALE, ec=CHAR)
-    draw_trapezoid(ax, 0.498, 0.335, 0.025, 0.102, 0.052, fc=PALE, ec=CHAR, lw=0.85)
-    draw_vec_bar(ax, 0.533, 0.335, 0.014, 0.132, n_cells=6, fc=PALE_SLATE, ec=SLATE, lw=0.90)
-    ax.text(0.472, 0.188, "Hardware Encoder", ha="center", va="center", fontsize=9.0, color=BLK)
-    ax.text(0.472, 0.478, "Dilated Conv + GN", ha="center", va="center", fontsize=9.0, color=BLK)
+    # Stage 1 -> Stage 2 split arrows into 2D & 1D sub-branches
+    fp.arrow(ax, [(0.242, 0.800), (0.264, 0.800)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.242, 0.655), (0.264, 0.655)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.242, 0.390), (0.264, 0.390)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.242, 0.245), (0.264, 0.245)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
 
     # -------------------------------------------------------------------------
-    # STAGE 4: Guarded Asym-MOSD — Fully Internally Wired Orthogonal Projection!
+    # STAGE 2: Explicitly Annotated Multi-Branch GroupNorm Encoders (Exact PyTorch Arch!)
     # -------------------------------------------------------------------------
-    ax.add_patch(FancyBboxPatch((0.576, 0.165), 0.214, 0.415, boxstyle="round,pad=0.006,rounding_size=0.014",
-                                fc=PALE_SLATE, ec=SLATE, lw=1.35, zorder=1))
+    # --- Top Container: Protocol Encoder E_p ---
+    ax.add_patch(FancyBboxPatch((0.260, 0.565), 0.332, 0.342, boxstyle="round,pad=0.004,rounding_size=0.010",
+                                fc="#F8FAFC", ec="#B8C4D4", lw=0.95, zorder=1))
+    ax.text(0.426, 0.885, "Protocol Encoder Ep (GN8 + SiLU)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
 
-    # Tilted parallelogram = Stiefel Protocol Subspace col(U)
-    sub_poly = Polygon([(0.592, 0.305), (0.712, 0.305), (0.742, 0.375), (0.622, 0.375)],
+    # 2D STFT ResNet branch
+    fp.box(ax, 0.268, 0.742, 0.212, 0.114, fc=WHITE, ec=CHAR, lw=0.90, r=0.008)
+    ax.text(0.374, 0.822, "4\u00d7 Res2d (3\u00d73) + GeM2d", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.374, 0.770, "Ch: 1\u219232\u219264\u2192128\u2192224", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+
+    # 1D PSD + ACorr Conv1d branch
+    fp.box(ax, 0.268, 0.588, 0.212, 0.114, fc=WHITE, ec=CHAR, lw=0.90, r=0.008)
+    ax.text(0.374, 0.668, "4\u00d7/3\u00d7 Conv1d (s=2)+GeM1d", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.374, 0.616, "PSD\u2192128, ACorr\u219264", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+
+    # Fusion + MLP Projection -> z_p
+    fp.box(ax, 0.502, 0.618, 0.082, 0.214, fc=PALE, ec=CHAR, lw=0.95, r=0.008)
+    ax.text(0.543, 0.795, "Cat 416", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.543, 0.740, "FC-LN", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    ax.text(0.543, 0.692, "256\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.543, 0.645, "zp (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+
+    fp.arrow(ax, [(0.480, 0.799), (0.502, 0.799)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    fp.arrow(ax, [(0.480, 0.645), (0.502, 0.645)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+
+    # --- Bottom Container: Hardware Encoder E_h ---
+    ax.add_patch(FancyBboxPatch((0.260, 0.155), 0.332, 0.342, boxstyle="round,pad=0.004,rounding_size=0.010",
+                                fc="#F3F7FC", ec=OURS_C, lw=1.00, zorder=1))
+    ax.text(0.426, 0.475, "Hardware Encoder Eh (GN8 + SiLU)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+
+    # 2D Dual-Dilation Phase-Quotient branch
+    fp.box(ax, 0.268, 0.332, 0.212, 0.114, fc=WHITE, ec=OURS_C, lw=0.90, r=0.008)
+    ax.text(0.374, 0.412, "Dil.(1,2)+4\u00d7Res2d+GeM", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.374, 0.360, "Ch: 2\u219264\u2192128\u2192192\u2192256", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+
+    # 1D Transient Conv1d branch
+    fp.box(ax, 0.268, 0.178, 0.212, 0.114, fc=WHITE, ec=OURS_C, lw=0.90, r=0.008)
+    ax.text(0.374, 0.258, "5\u00d7 Conv1d (k=7/5, s=2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.374, 0.206, "Ch: 5\u219232\u219264\u2192128, GeM", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+
+    # Residual Gated Fusion + MLP Projection -> z_h
+    fp.box(ax, 0.502, 0.208, 0.082, 0.214, fc=OURS_TINT, ec=OURS_C, lw=0.95, r=0.008)
+    ax.text(0.543, 0.385, "Cat 384", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.543, 0.330, "\u03c3-Gate", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.543, 0.282, "256\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.543, 0.235, "zh (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+
+    fp.arrow(ax, [(0.480, 0.389), (0.502, 0.389)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    fp.arrow(ax, [(0.480, 0.235), (0.502, 0.235)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+
+    # -------------------------------------------------------------------------
+    # STAGE 3: Guarded Asym-MOSD — Stiefel Basis U, Bridge B, and N_m=1 Mask Gate
+    # -------------------------------------------------------------------------
+    ax.add_patch(FancyBboxPatch((0.610, 0.155), 0.198, 0.398, boxstyle="round,pad=0.004,rounding_size=0.012",
+                                fc=PALE_SLATE, ec=OURS_C, lw=1.30, zorder=1))
+
+    sub_poly = Polygon([(0.624, 0.295), (0.734, 0.295), (0.762, 0.358), (0.652, 0.358)],
                        closed=True, fc=WHITE, ec=SLATE, lw=0.95, zorder=3)
     ax.add_patch(sub_poly)
-    ox, oy = 0.636, 0.335
-    # Vertical orthogonal residual vector (cleanly separated from Bridge wire at x=0.606!)
-    fp.arrow(ax, [(ox, oy), (ox, 0.505)], color=SLATE, lw=1.25, head_pt=5.2, width_pt=3.6)
-    # Horizontal subspace projection vector inside Stiefel plane
-    fp.arrow(ax, [(ox, oy), (0.710, oy)], color=CHAR, lw=1.15, head_pt=4.8, width_pt=3.4)
-    # Diagonal raw hardware vector being decomposed
-    fp.arrow(ax, [(ox, oy), (0.710, 0.485)], color=DGRAY, lw=1.05, head_pt=4.8, width_pt=3.4)
-    # Dashed projection drop-lines + right-angle square
-    ax.plot([0.710, 0.710], [oy, 0.485], color=MGRAY, lw=0.8, ls="--", zorder=4)
-    ax.plot([ox, 0.710], [0.485, 0.485], color=MGRAY, lw=0.8, ls="--", zorder=4)
-    ax.plot([ox, ox + 0.012, ox + 0.012], [oy + 0.025, oy + 0.025, oy], color=SLATE, lw=0.8, zorder=4)
+    ox, oy = 0.666, 0.322
+    fp.arrow(ax, [(ox, oy), (ox, 0.478)], color=OURS_C, lw=1.25, head_pt=5.0, width_pt=3.4)
+    fp.arrow(ax, [(ox, oy), (0.730, oy)], color=CHAR, lw=1.10, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(ox, oy), (0.730, 0.462)], color=DGRAY, lw=1.00, head_pt=4.6, width_pt=3.2)
+    ax.plot([0.730, 0.730], [oy, 0.462], color=MGRAY, lw=0.75, ls="--", zorder=4)
+    ax.plot([ox, 0.730], [0.462, 0.462], color=MGRAY, lw=0.75, ls="--", zorder=4)
+    ax.plot([ox, ox + 0.011, ox + 0.011], [oy + 0.022, oy + 0.022, oy], color=OURS_C, lw=0.80, zorder=4)
 
-    # DIRECT INTERNAL WIRING inside Asym-MOSD (zero overlapping arrows, zero floating elements!):
-    # 1. Incoming Hardware Vector arrow enters directly to origin of vector decomposition!
-    fp.arrow(ax, [(0.547, 0.335), (0.632, 0.335)], color=BLK, lw=1.05, head_pt=5.0, width_pt=3.5)
-    # 2. Vertical orthogonal residual connects directly to the navy 1-D output vector bar!
-    draw_vec_bar(ax, 0.762, 0.455, 0.014, 0.130, n_cells=6, fc=SLATE, ec=BLK, lw=0.85, zorder=5)
-    fp.arrow(ax, [(ox, 0.505), (0.738, 0.505), (0.738, 0.455), (0.762, 0.455)], color=SLATE, lw=1.05, head_pt=4.6, width_pt=3.2)
-    # 3. Subspace projection taps cleanly from left edge of Stiefel plane UP at x=0.606 into Bridge trapezoid!
-    fp.arrow(ax, [(0.606, 0.355), (0.606, 0.680)], color=SLATE, lw=1.10, head_pt=5.0, width_pt=3.5)
+    fp.arrow(ax, [(0.584, 0.322), (0.662, 0.322)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    draw_vec_bar(ax, 0.784, 0.440, 0.013, 0.120, n_cells=6, fc=OURS_C, ec=BLK, lw=0.85, zorder=5)
+    fp.arrow(ax, [(ox, 0.478), (0.760, 0.478), (0.760, 0.440), (0.784, 0.440)], color=OURS_C, lw=1.05, head_pt=4.4, width_pt=3.0)
+    fp.arrow(ax, [(0.636, 0.345), (0.636, 0.678)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
 
-    ax.text(0.692, 0.545, "Ortho. Residual", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
-    ax.text(0.678, 0.273, "Stiefel Basis (Rank r)", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
+    ax.text(0.710, 0.520, "Ortho. Residual (128)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=6)
+    ax.text(0.709, 0.258, "QR Stiefel U (128\u00d7r)", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
 
-    # Single-Unit Mask Gate at bottom — explicitly gates Stiefel Basis!
-    ax.plot([0.590, 0.778], [0.228, 0.228], color=CRIM, lw=1.0, ls="--", zorder=4)
-    ax.text(0.685, 0.194, "Single-Unit Mask Gate", ha="center", va="center", fontsize=9.0, color=BLK, zorder=6)
+    ax.plot([0.622, 0.796], [0.218, 0.218], color=CRIM, lw=1.00, ls="--", zorder=4)
+    ax.text(0.709, 0.184, "Single-Unit Mask (r\u226416)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=6)
 
-    # Top Sub-zone of Stage 4: Bridge Trapezoid + True-Circle Cosine Operator
-    draw_trapezoid(ax, 0.584, 0.740, 0.068, 0.125, 0.088, fc=WHITE, ec=SLATE, lw=1.05, zorder=4)
-    ax.text(0.618, 0.740, "Bridge", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    cx_cos, cy_cos = 0.728, 0.740
-    ax.add_patch(Ellipse((cx_cos, cy_cos), width=0.056, height=0.056 * (W_PRINT / H_IN),
-                         fc=WHITE, ec=SLATE, lw=1.1, zorder=4))
-    ax.text(cx_cos, cy_cos, "cos", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax.text(0.716, 0.635, "Geometric Bridge", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    draw_trapezoid(ax, 0.608, 0.735, 0.082, 0.122, 0.086, fc=WHITE, ec=OURS_C, lw=1.05, zorder=4)
+    ax.text(0.648, 0.755, "Bridge", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.648, 0.708, "r\u2192128", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
 
-    # Outer Stage 3 -> 4 -> 5 orthogonal swallowtail connectors
-    fp.arrow(ax, [(0.547, 0.740), (0.564, 0.740), (0.564, 0.865), (0.800, 0.865), (0.800, 0.800), (0.816, 0.800)],
-             color=BLK, lw=1.05, head_pt=5.2, width_pt=3.6)
-    ax.text(0.684, 0.893, "Protocol Embedding", ha="center", va="center", fontsize=9.0, color=BLK)
-    fp.arrow(ax, [(0.728, 0.865), (0.728, 0.806)], color=CRIM, lw=1.1, ls="--", head_pt=5.0, width_pt=3.5)
-    fp.arrow(ax, [(0.652, 0.740), (0.700, 0.740)], color=SLATE, lw=1.15, head_pt=5.0, width_pt=3.5)
-    fp.arrow(ax, [(0.756, 0.740), (0.816, 0.740)], color=SLATE, lw=1.15, head_pt=5.2, width_pt=3.6)
-    fp.arrow(ax, [(0.776, 0.455), (0.816, 0.455)], color=SLATE, lw=1.15, head_pt=5.2, width_pt=3.6)
+    cx_cos, cy_cos = 0.758, 0.735
+    ax.add_patch(Ellipse((cx_cos, cy_cos), width=0.052, height=0.052 * (W_PRINT / H_IN),
+                         fc=WHITE, ec=OURS_C, lw=1.10, zorder=4))
+    ax.text(cx_cos, cy_cos, "cos", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.728, 0.625, "Bridge Score sbr", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
+
+    fp.arrow(ax, [(0.584, 0.735), (0.598, 0.735), (0.598, 0.872), (0.818, 0.872), (0.818, 0.810), (0.832, 0.810)],
+             color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax.text(0.708, 0.900, "Protocol Emb. zp (128, sg)", ha="center", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.758, 0.872), (0.758, 0.794)], color=CRIM, lw=1.05, ls="--", head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.690, 0.735), (0.732, 0.735)], color=OURS_C, lw=1.10, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.784, 0.735), (0.832, 0.735)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
+    fp.arrow(ax, [(0.797, 0.440), (0.832, 0.440)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
 
     # -------------------------------------------------------------------------
-    # STAGE 5: Nested 3-Way Inference — Unit-Circle Prototypes + Sub-Center + 2D Router
+    # STAGE 4: Dual-Stage Heads & 2D Empirical-Bayes Joint Router
     # -------------------------------------------------------------------------
-    fp.box(ax, 0.816, 0.695, 0.150, 0.155, fc=WHITE, ec=SLATE, lw=1.0, r=0.010)
-    r_uc = 0.020
-    ax.add_patch(Ellipse((0.844, 0.772), width=2 * r_uc, height=2 * r_uc * (W_PRINT / H_IN),
-                         fc=PALE_SLATE, ec=SLATE, lw=0.85, zorder=4))
-    for ang in (0.4, 1.8, 3.3, 4.9):
-        ax.plot([0.844, 0.844 + r_uc * np.cos(ang)],
-                [0.772, 0.772 + r_uc * np.sin(ang) * (W_PRINT / H_IN)],
-                color=CHAR, lw=0.75, zorder=5)
-    ax.text(0.916, 0.798, "Cosine", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax.text(0.916, 0.738, "Energy", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    fp.box(ax, 0.832, 0.692, 0.144, 0.168, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
+    ax.text(0.904, 0.822, "Cosine Energy", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.904, 0.770, "Scale 16, T=0.15", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.904, 0.720, "Model Score sm", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.box(ax, 0.816, 0.425, 0.150, 0.155, fc=WHITE, ec=SLATE, lw=1.0, r=0.010)
-    ax.scatter([0.836, 0.848, 0.842], [0.518, 0.512, 0.486], s=14, color=SLATE, zorder=5)
-    ax.scatter([0.833, 0.850, 0.844], [0.466, 0.460, 0.448], s=14, facecolors=WHITE, edgecolors=CHAR, lw=0.8, zorder=5)
-    ax.text(0.916, 0.528, "Sub-Center", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
-    ax.text(0.916, 0.468, "ArcFace", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    fp.box(ax, 0.832, 0.422, 0.144, 0.168, fc=WHITE, ec=OURS_C, lw=1.00, r=0.010)
+    ax.text(0.904, 0.552, "Sub-Center", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.904, 0.500, "ArcFace (K=3)", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
+    ax.text(0.904, 0.450, "Unit Score su", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.arrow(ax, [(0.891, 0.695), (0.891, 0.580)], color=DGRAY, lw=1.05, head_pt=5.0, width_pt=3.5)
-    ax.text(0.903, 0.638, "Soft", ha="left", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.904, 0.692), (0.904, 0.590)], color=DGRAY, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax.text(0.914, 0.642, "Post.", ha="left", va="center", fontsize=9.0, color=BLK)
 
-    fp.box(ax, 0.816, 0.165, 0.150, 0.165, fc=WHITE, ec=CRIM, lw=1.1, r=0.010)
-    rx0, ry0, rw, rh = 0.826, 0.195, 0.042, 0.105
-    ax.add_patch(Rectangle((rx0, ry0), rw * 0.40, rh, fc=PALE_CRIM, ec="none", zorder=3))
-    ax.add_patch(Rectangle((rx0 + rw * 0.40, ry0 + rh * 0.48), rw * 0.60, rh * 0.52, fc=PALE_SLATE, ec="none", zorder=3))
-    ax.plot([rx0, rx0 + rw], [ry0, ry0], color=BLK, lw=0.75, zorder=4)
-    ax.plot([rx0, rx0], [ry0, ry0 + rh], color=BLK, lw=0.75, zorder=4)
-    ax.plot([rx0 + rw * 0.40, rx0 + rw * 0.40], [ry0, ry0 + rh], color=CRIM, lw=0.85, ls="--", zorder=5)
-    ax.plot([rx0 + rw * 0.40, rx0 + rw], [ry0 + rh * 0.48, ry0 + rh * 0.48], color=SLATE, lw=0.85, ls="-.", zorder=5)
-    ax.text(0.918, 0.278, "2D Router", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
-    ax.text(0.918, 0.212, "3-Way ID", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    fp.box(ax, 0.832, 0.155, 0.144, 0.175, fc=WHITE, ec=CRIM, lw=1.15, r=0.010)
+    ax.text(0.904, 0.292, "2D EB Router", ha="center", va="center", fontsize=9.0, fontweight="bold", color=CRIM, zorder=5)
+    ax.text(0.904, 0.238, "Joint Top-2 pj", ha="center", va="center", fontsize=9.0, color=BLK, zorder=5)
+    ax.text(0.904, 0.186, "Auth/Rogue/Uns.", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
 
-    fp.arrow(ax, [(0.891, 0.425), (0.891, 0.330)], color=BLK, lw=1.05, head_pt=5.0, width_pt=3.5)
-    ax.text(0.903, 0.378, "Unit", ha="left", va="center", fontsize=9.0, color=BLK)
+    fp.arrow(ax, [(0.904, 0.422), (0.904, 0.330)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax.text(0.914, 0.376, "Unit", ha="left", va="center", fontsize=9.0, color=BLK)
 
-    fp.arrow(ax, [(0.966, 0.772), (0.988, 0.772), (0.988, 0.248), (0.966, 0.248)],
-             color=SLATE, lw=1.1, head_pt=5.0, width_pt=3.5)
+    fp.arrow(ax, [(0.976, 0.775), (0.992, 0.775), (0.992, 0.242), (0.976, 0.242)],
+             color=OURS_C, lw=1.05, head_pt=4.6, width_pt=3.2)
 
     fp.arrow_legend(
         ax,
         [
             (BLK, "-", "Primary Forward Flow"),
-            (SLATE, "-", "Orthogonal / Score Flow"),
+            (OURS_C, "-", "Orthogonal / Score Flow"),
             (CRIM, "--", "Stop-Gradient / Single-Unit Mask"),
         ],
-        x0=0.008, y=0.015, w=0.984, h=0.088, sz=9.0,
+        x0=0.008, y=0.015, w=0.984, h=0.082, sz=9.0,
     )
     save_fig(fig, "fig2_architecture")
 
@@ -619,8 +624,8 @@ def build_fig3() -> None:
     sbm["mc_late_fusion"] = v42["mc_late_fusion"]["drff_r2"]
     sbm["mc_joint_routing"] = v43["r3_controls"]["drff_r2_mc_joint_routing"]
 
-    fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.22, 1.0], left=0.082, right=0.975, top=0.69, bottom=0.25, wspace=0.22)
+    fig = plt.figure(figsize=(W_PRINT, 2.54), facecolor=WHITE)
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.22, 1.0], left=0.082, right=0.975, top=0.63, bottom=0.22, wspace=0.24)
 
     # --- Panel (a): Bubble Pareto Frontier (size = 3-Way F1) ---
     ax = fig.add_subplot(gs[0, 0])
@@ -651,23 +656,28 @@ def build_fig3() -> None:
     oy = sbm["orthohier_osr"]["unseen_model_auroc"]["point"]
     ax.scatter(ox, oy, s=180, color=OURS_C, edgecolors=BLK, linewidths=0.85, marker="*", zorder=7)
 
+    ax.set_xticks([0.1, 0.2, 0.3, 0.4, 0.5])
+    ax.grid(True, axis="y", color="#E6EBF2", lw=0.65, ls="--", zorder=0)
     ax.axvline(0.20, color=ABL_CRIM, lw=1.05, ls="--", zorder=2)
-    ax.text(0.115, 0.772, "Flat OSR\nceiling", ha="center", va="center", fontsize=9.0, color=ABL_CRIM, linespacing=1.25)
+    ax.text(0.115, 0.788, "Flat OSR\nceiling\n(\u22640.18)", ha="center", va="center", fontsize=9.0, color=ABL_CRIM, linespacing=1.08)
 
-    ax.text(ox - 0.014, oy + 0.016, "OrthoHier-OSR (Ours)", ha="right", va="bottom",
+    ax.text(ox - 0.005, oy + 0.016, f"Ours {ox:.3f}", ha="right", va="bottom",
             fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=8)
-    ax.text(sbm["naive_cascade_plus"]["strict_3way_h_score"]["point"] + 0.012,
-            sbm["naive_cascade_plus"]["unseen_model_auroc"]["point"] - 0.038, "MC", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
-    ax.text(sbm["mc_joint_routing"]["strict_3way_h_score"]["point"] + 0.048,
-            sbm["mc_joint_routing"]["unseen_model_auroc"]["point"] - 0.036, "MC-JR", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
-    ax.text(sbm["mc_late_fusion"]["strict_3way_h_score"]["point"] - 0.018,
-            sbm["mc_late_fusion"]["unseen_model_auroc"]["point"] - 0.012, "MCLF", ha="right", va="top", fontsize=9.0, color=BASE_CAS)
-    ax.text(sbm["naive_cascade"]["strict_3way_h_score"]["point"] - 0.014,
-            sbm["naive_cascade"]["unseen_model_auroc"]["point"] - 0.018, "NC", ha="right", va="top", fontsize=9.0, color=BASE_CAS)
-    ax.text(sbm["losdr"]["strict_3way_h_score"]["point"] + 0.016,
-            sbm["losdr"]["unseen_model_auroc"]["point"] + 0.004, "LOSDR", ha="left", va="bottom", fontsize=9.0, color=BASE_MOD)
+    ax.text(sbm["naive_cascade_plus"]["strict_3way_h_score"]["point"] + 0.008,
+            sbm["naive_cascade_plus"]["unseen_model_auroc"]["point"] - 0.036, "MC 0.49", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
+    ax.text(sbm["mc_joint_routing"]["strict_3way_h_score"]["point"] + 0.018,
+            sbm["mc_joint_routing"]["unseen_model_auroc"]["point"] - 0.068, "MC-JR 0.50", ha="left", va="top", fontsize=9.0, color=BASE_CAS)
+    ax.text(sbm["mc_late_fusion"]["strict_3way_h_score"]["point"] - 0.020,
+            sbm["mc_late_fusion"]["unseen_model_auroc"]["point"] - 0.020, "MCLF\n0.45", ha="right", va="top",
+            fontsize=9.0, color=BASE_CAS, linespacing=1.02)
+    ax.text(sbm["naive_cascade"]["strict_3way_h_score"]["point"] - 0.016,
+            sbm["naive_cascade"]["unseen_model_auroc"]["point"] - 0.018, "NC\n0.48", ha="right", va="top",
+            fontsize=9.0, color=BASE_CAS, linespacing=1.02)
+    ax.text(sbm["losdr"]["strict_3way_h_score"]["point"] + 0.014,
+            sbm["losdr"]["unseen_model_auroc"]["point"] + 0.016, "LOSDR\n0.26", ha="left", va="bottom",
+            fontsize=9.0, color=BASE_MOD, linespacing=1.02)
     ax.text(sbm["s3r"]["strict_3way_h_score"]["point"] + 0.016,
-            sbm["s3r"]["unseen_model_auroc"]["point"] - 0.006, "S3R", ha="left", va="center", fontsize=9.0, color=BASE_MOD)
+            sbm["s3r"]["unseen_model_auroc"]["point"] - 0.008, "S3R", ha="left", va="center", fontsize=9.0, color=BASE_MOD)
     ax.text(sbm["open_rfnet"]["strict_3way_h_score"]["point"] + 0.018,
             sbm["open_rfnet"]["unseen_model_auroc"]["point"] - 0.004, "Open-RFNet", ha="left", va="center", fontsize=9.0, color=BASE_MOD)
 
@@ -736,19 +746,22 @@ def build_fig3() -> None:
     ax2.spines["polar"].set_color(MGRAY)
     ax2.spines["polar"].set_linewidth(0.8)
 
+    ours_vals = radar_vec("orthohier_osr")[:-1]
     rad_pos = [
         (0, 1.15, "center", "bottom"),
-        (1, 1.14, "left", "bottom"),
-        (2, 1.14, "left", "top"),
+        (1, 1.20, "left", "bottom"),
+        (2, 1.20, "left", "top"),
         (3, 1.16, "center", "top"),
-        (4, 1.14, "right", "top"),
-        (5, 1.14, "right", "bottom"),
+        (4, 1.22, "right", "top"),
+        (5, 1.22, "right", "bottom"),
     ]
     for idx_a, rr, ha_a, va_a in rad_pos:
-        ax2.text(angles[idx_a], rr, axis_lbls[idx_a], ha=ha_a, va=va_a,
-                 fontsize=9.0, fontweight="bold" if idx_a in (3, 5) else "normal", color=BLK)
+        lbl_txt = f"{axis_lbls[idx_a]}\n{ours_vals[idx_a]:.3f}"
+        ax2.text(angles[idx_a], rr, lbl_txt, ha=ha_a, va=va_a, linespacing=1.30,
+                 fontsize=9.0, fontweight="bold" if idx_a in (3, 5) else "normal",
+                 color=OURS_DARK if idx_a in (3, 5) else BLK)
 
-    leg2 = ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.24), frameon=True, facecolor=WHITE,
+    leg2 = ax2.legend(loc="lower center", bbox_to_anchor=(0.48, 1.38), frameon=True, facecolor=WHITE,
                       edgecolor=LGRAY, fontsize=9.0, ncol=3, columnspacing=0.55, handlelength=1.15,
                       handletextpad=0.22, borderpad=0.18)
     for t in leg2.get_texts():
@@ -756,8 +769,8 @@ def build_fig3() -> None:
             t.set_fontweight("bold")
             t.set_color(OURS_DARK)
 
-    fig.text(0.30, 0.042, "(a) Bubble Pareto Frontier (Size = 3-Way F1)", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.76, 0.042, "(b) 6-Metric Radar Profile (Outward = Better)", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.30, 0.026, "(a) Bubble Pareto Frontier (Size = 3-Way F1)", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.76, 0.026, "(b) 6-Metric Radar Profile (Outward = Better)", ha="center", va="center", fontsize=9.2, color=BLK)
     save_fig(fig, "fig3_drffr2_main_benchmark")
 
 
@@ -795,9 +808,27 @@ def build_fig4() -> None:
         ("orthohier_osr", "Ours", OURS_C, "-", 2.30, "*", 9.2, 7),
     ]
     regimes = [
-        ("(a) DRFF-R1 Cross-Height", r1, [(2, 0.775, 0.065, "0.775")]),
-        ("(b) DroneRFb-DIR Indoor", din, [(0, 0.990, 0.045, "0.990"), (3, 0.478, 0.115, "0.478")]),
-        ("(c) DroneRFb-DIR Outdoor NLOS", dout, [(0, 0.852, 0.055, "0.852"), (3, 0.269, 0.125, "0.269")]),
+        ("(a) DRFF-R1 Cross-Height", r1, [
+            (0, 0.686, 0.10, "0.686", OURS_DARK, "bottom", "left"),
+            (1, 0.654, -0.17, "0.654", OURS_DARK, "top", "center"),
+            (2, 0.775, 0.08, "0.775", OURS_DARK, "bottom", "center"),
+            (3, 0.414, 0.14, "0.414", OURS_DARK, "bottom", "center"),
+            (2.80, 0.150, 0.0, "0.174", BASE_FLAT, "center", "right"),
+        ]),
+        ("(b) DroneRFb-DIR Indoor", din, [
+            (0, 0.990, 0.05, "0.990", OURS_DARK, "bottom", "left"),
+            (1, 0.877, 0.09, "0.877", OURS_DARK, "bottom", "center"),
+            (2, 0.654, 0.09, "0.654", OURS_DARK, "bottom", "center"),
+            (3, 0.478, 0.12, "0.478", OURS_DARK, "bottom", "center"),
+            (2.74, 0.082, 0.0, "0.078", BASE_FLAT, "center", "right"),
+        ]),
+        ("(c) DroneRFb-DIR Outdoor NLOS", dout, [
+            (0, 0.852, 0.06, "0.852", OURS_DARK, "bottom", "left"),
+            (1, 0.625, 0.12, "0.625", OURS_DARK, "bottom", "center"),
+            (2, 0.618, 0.09, "0.618", OURS_DARK, "bottom", "center"),
+            (3, 0.269, 0.14, "0.269", OURS_DARK, "bottom", "center"),
+            (2.74, 0.095, 0.0, "0.110", BASE_FLAT, "center", "right"),
+        ]),
     ]
 
     first_handles, first_labels = None, None
@@ -805,11 +836,13 @@ def build_fig4() -> None:
         ax = fig.add_subplot(gs[0, p_idx])
         ax.set_facecolor(WHITE)
         ax.set_xlim(-0.22, 3.28)
-        ax.set_ylim(0.0, 1.12)
+        ax.set_ylim(-0.02, 1.15)
 
-        # Vertical parallel coordinate rails
+        # Horizontal numeric guide gridlines + vertical parallel coordinate rails
+        for y_g in (0.25, 0.50, 0.75, 1.00):
+            ax.axhline(y_g, color="#EDF1F7", lw=0.65, ls="--", zorder=0)
         for xi in x_pos:
-            ax.plot([xi, xi], [0.02, 1.03], color="#D6DCE5", lw=1.05, zorder=1)
+            ax.plot([xi, xi], [0.02, 1.04], color="#D6DCE5", lw=1.05, zorder=1)
         ax.axvspan(2.74, 3.24, facecolor=OURS_TINT, edgecolor="none", alpha=0.55, zorder=0)
 
         for mk, mlbl, col, ls, lw, mkr, ms, zo in method_styles:
@@ -821,11 +854,11 @@ def build_fig4() -> None:
                 ax.plot(x_pos, ys, color=col, ls=ls, lw=lw, marker=mkr, ms=ms,
                         mfc=WHITE, mew=0.95, alpha=0.88 if zo >= 4 else 0.72, label=mlbl, zorder=zo)
 
-        for cx, cy, dy, ctxt in callouts:
-            ha = "center" if cx in (2, 3) else "left"
+        for cx, cy, dy, ctxt, ccol, cva, cha in callouts:
             dx = 0.04 if cx == 0 else 0.0
-            ax.text(cx + dx, cy + dy, ctxt, ha=ha, va="bottom",
-                    fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=9)
+            ax.text(cx + dx, cy + dy, ctxt, ha=cha, va=cva,
+                    fontsize=9.0, fontweight="bold" if ccol == OURS_DARK else "normal",
+                    color=ccol, zorder=9)
 
         ax.set_xticks(x_pos)
         ax.set_xticklabels([cl for _, cl in col_keys], fontsize=9.0, color=BLK)
@@ -884,10 +917,13 @@ def build_fig5() -> None:
         if idx_m == 4:
             ax1.fill_between(xs_s, 0.0, ys_s, step="post", color=OURS_TINT, alpha=0.55, zorder=2)
 
+    ax1.grid(True, axis="y", color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     ax1.axvline(0.687, color=OURS_C, lw=0.95, ls=":", zorder=4)
-    ax1.text(0.475, 0.80, "Ours min\n0.687", ha="left", va="center",
-             fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.08)
-    fp.arrow(ax1, [(0.615, 0.725), (0.680, 0.725)], color=OURS_C, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax1.text(0.470, 0.90, "Ours min\n0.687", ha="left", va="center",
+             fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.04)
+    fp.arrow(ax1, [(0.610, 0.835), (0.680, 0.835)], color=OURS_C, lw=1.05, head_pt=4.8, width_pt=3.4)
+    ax1.text(0.470, 0.56, "Ours .812\nLF .792\nMC .752", ha="left", va="center",
+             fontsize=9.0, color=CHAR, linespacing=1.06, zorder=7)
     ax1.set_xlabel("R2-to-R1 AUROC (\u2191)", fontsize=9.0, color=BLK)
     ax1.set_ylabel("Empirical CDF", fontsize=9.0, color=BLK)
     fp.clean_axes(ax1, x_arrow=True, y_arrow=True)
@@ -897,16 +933,16 @@ def build_fig5() -> None:
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.set_facecolor(WHITE)
     bump_tasks = [
-        ("DF\nXMod\u2193", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"], False, "0.98%"),
-        ("DF\nRog\u2191", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["rogue_unit_auroc"], True, "0.840"),
-        ("R1\nKM\u2191", lambda m: cr[m]["p2_e3_r2_to_r1_unique3"]["auroc_knownmod_vs_ext"]["mean"], True, "0.812"),
-        ("All\nPen\u2193", lambda m: cr[m]["p2_e5_tampere_all"]["auth_penetration_rate"]["mean"], False, "4.6%"),
-        ("NDJ\nKM\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["auroc_knownmod_vs_ext"]["mean"], True, "0.865"),
-        ("NDJ\nT95\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["tur95_knownmod_vs_ext"]["mean"], True, "53.3%"),
+        ("DF\nXMod\u2193", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"], False, "0.98%", "2.61%"),
+        ("DF\nRog\u2191", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["rogue_unit_auroc"], True, "0.840", "0.836"),
+        ("R1\nKM\u2191", lambda m: cr[m]["p2_e3_r2_to_r1_unique3"]["auroc_knownmod_vs_ext"]["mean"], True, "0.812", "0.792"),
+        ("All\nPen\u2193", lambda m: cr[m]["p2_e5_tampere_all"]["auth_penetration_rate"]["mean"], False, "4.6%", "5.3%"),
+        ("NDJ\nKM\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["auroc_knownmod_vs_ext"]["mean"], True, "0.865", "0.835"),
+        ("NDJ\nT95\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["tur95_knownmod_vs_ext"]["mean"], True, "53.3%", "44.4%"),
     ]
     n_t = len(bump_tasks)
     ranks_by_m = {m: [] for m in m5}
-    for _, fn, hi, _ in bump_tasks:
+    for _, fn, hi, _, _ in bump_tasks:
         vals = [(m, float(fn(m))) for m in m5]
         order = sorted(vals, key=lambda kv: (-kv[1] if hi else kv[1], m5.index(kv[0])))
         for r_idx, (m_key, _) in enumerate(order):
@@ -938,13 +974,17 @@ def build_fig5() -> None:
         else:
             ax2.scatter(x_nodes, y_nodes, s=22, fc=WHITE, ec=m_cols[idx_m], lw=1.05, marker="o", zorder=5)
 
-    # Top #1 rail winning values
-    for ti, (_, _, _, win_txt) in enumerate(bump_tasks):
+    # Top #1 rail winning values AND runner-up #2 values cleanly readable!
+    for ti, (_, _, _, win_txt, sec_txt) in enumerate(bump_tasks):
         col_t = ABL_AMB if ti == 4 else OURS_DARK
         ax2.text(ti, 0.36, win_txt, ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=col_t, zorder=9)
+        ax2.text(ti, 5.55, sec_txt, ha="center", va="top", fontsize=9.0,
+                 fontweight="bold" if ti == 4 else "normal",
+                 color=OURS_DARK if ti == 4 else CHAR, zorder=9)
+    ax2.text(-0.56, 5.55, "#2:", ha="right", va="top", fontsize=9.0, color=CHAR)
 
     ax2.set_xlim(-0.42, n_t - 0.58)
-    ax2.set_ylim(5.48, 0.15)  # Rank 1 at top, Rank 5 at bottom
+    ax2.set_ylim(6.15, 0.15)  # Rank 1 at top, Rank 5 + #2 value row at bottom
     ax2.set_xticks(x_nodes)
     ax2.set_xticklabels([t[0] for t in bump_tasks], fontsize=9.0, color=BLK)
     ax2.set_yticks([1, 2, 3, 4, 5])
@@ -957,7 +997,8 @@ def build_fig5() -> None:
 
     # --- Panel (c): 15-Checkpoint Boxplot + Jitter Swarm on Non-DJI Tampere (Unique Type #6) ---
     ax3 = fig.add_subplot(gs[0, 2])
-    ax3.set_xlim(-0.55, 4.65); ax3.set_ylim(0.48, 1.10)
+    ax3.set_xlim(-0.55, 4.65); ax3.set_ylim(0.50, 1.15)
+    ax3.grid(True, axis="y", color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     dists = [
         [float(r["auroc_knownmod_vs_ext"]) for r in cr[m]["p2_e5_tampere_nondji"]["per_ckpt"]]
         for m in m5
@@ -966,7 +1007,7 @@ def build_fig5() -> None:
     box_fcs = ["#E4EFF2", "#E4EFF2", "#E2E5EA", "#FDECD6", OURS_TINT]
     pos = np.arange(len(m5))
 
-    ax3.add_patch(Rectangle((3.52, 0.50), 1.00, 0.56, fc=OURS_TINT, ec="none", alpha=0.50, zorder=0))
+    ax3.add_patch(Rectangle((3.52, 0.52), 1.00, 0.58, fc=OURS_TINT, ec="none", alpha=0.50, zorder=0))
     bp = ax3.boxplot(
         dists, positions=pos, widths=0.48, patch_artist=True, showfliers=False,
         medianprops=dict(color=BLK, lw=1.4),
@@ -982,10 +1023,16 @@ def build_fig5() -> None:
     for i, vals_i in enumerate(dists):
         jit = rng.uniform(-0.14, 0.14, size=len(vals_i))
         ax3.scatter(pos[i] + jit, vals_i, s=12, color=box_cols[i], alpha=0.60, edgecolors="none", zorder=4)
-    mean_ours = float(np.mean(dists[4]))
-    ax3.scatter(4, mean_ours, s=110, color=OURS_C, edgecolors=BLK, lw=0.7, marker="*", zorder=6)
-    ax3.text(4.0, 0.975, f"{mean_ours:.3f}", ha="center", va="bottom",
-             fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=7)
+    # Show exact mean cleanly above EVERY box (staggered slightly for zero overlap)
+    y_lbl_pos = [0.955, 1.020, 0.945, 1.020, 0.960]
+    for i, vals_i in enumerate(dists):
+        mi = float(np.mean(vals_i))
+        if i == 4:
+            ax3.scatter(4, mi, s=110, color=OURS_C, edgecolors=BLK, lw=0.7, marker="*", zorder=6)
+        ax3.text(pos[i], y_lbl_pos[i], f".{int(round(mi * 1000)):03d}" if i < 4 else f"{mi:.3f}",
+                 ha="center", va="bottom", fontsize=9.0,
+                 fontweight="bold" if i in (3, 4) else "normal",
+                 color=OURS_DARK if i == 4 else (ABL_AMB if i == 3 else CHAR), zorder=7)
 
     ax3.set_xticks(pos)
     xt3 = ax3.set_xticklabels(["GE", "Eng", "MC", "LF", "Ours"], fontsize=9.0)
@@ -1033,6 +1080,7 @@ def build_fig6() -> None:
     p_mclf = (mclf_in["rogue_unit_auroc"]["point"], mclf_in["strict_3way_h_score"]["point"])
 
     ax.set_xlim(0.68, 0.96); ax.set_ylim(0.18, 0.56)
+    ax.grid(True, color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     ax.add_patch(Rectangle((0.68, 0.18), 0.085, 0.135, fc=ABL_TINT, ec="none", alpha=0.72, zorder=0))
     ax.add_patch(Rectangle((0.835, 0.445), 0.120, 0.105, fc=OURS_TINT, ec="none", alpha=0.68, zorder=0))
 
@@ -1056,16 +1104,19 @@ def build_fig6() -> None:
     ax.scatter(*p_mclf, s=50, fc="#E2E5EA", ec=BASE_CAS, lw=1.20, marker="s", zorder=5)
     ax.scatter(*p_ours, s=185, color=OURS_C, ec=BLK, lw=0.75, marker="*", zorder=8)
 
-    # Clean non-overlapping callouts
-    ax.text(p_au[0] + 0.012, p_au[1] - 0.004, "Adapt Unmask", ha="left", va="center", fontsize=9.0, color=ABL_CRIM)
-    ax.text(p_ru[0] + 0.006, p_ru[1] + 0.042, "r16 Unmask", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=ABL_CRIM)
-    ax.text(0.818, 0.285, "+Mask\n+15.2 pp", ha="center", va="top", fontsize=9.0, fontweight="bold", color=GAIN_GRN, linespacing=1.08)
-    ax.text(p_rm[0] + 0.012, p_rm[1] - 0.002, "r16 Mask", ha="left", va="center", fontsize=9.0, color=ABL_AMB)
-    ax.text(p_32[0] - 0.016, p_32[1] - 0.006, "r32", ha="right", va="center", fontsize=9.0, color=ABL_AMB)
-    ax.text(p_mclf[0] + 0.004, p_mclf[1] + 0.018, "MCLF", ha="center", va="bottom", fontsize=9.0, color=BASE_CAS)
-    ax.text(0.812, 0.448, "+Adapt\n+12.3 pp", ha="right", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.08)
-    ax.text(p_ours[0] + 0.012, p_ours[1] + 0.018, "Ours\n0.478", ha="left", va="bottom",
-            fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.06)
+    # Clean non-overlapping callouts with EXACT Strict H values on every node!
+    ax.text(p_au[0] + 0.012, p_au[1] - 0.004, f"Adapt Unmask ({p_au[1]:.3f})", ha="left", va="center", fontsize=9.0, color=ABL_CRIM)
+    ax.text(p_ru[0] + 0.006, p_ru[1] + 0.042, f"r16 Unmask\n({p_ru[1]:.3f})", ha="center", va="bottom",
+            fontsize=9.0, fontweight="bold", color=ABL_CRIM, linespacing=1.06)
+    ax.text(0.816, 0.292, "+Mask\n+15.2 pp", ha="center", va="top", fontsize=9.0, fontweight="bold", color=GAIN_GRN, linespacing=1.06)
+    ax.text(p_rm[0] + 0.012, p_rm[1] - 0.004, f"r16 Mask\n({p_rm[1]:.3f})", ha="left", va="center",
+            fontsize=9.0, color=ABL_AMB, linespacing=1.06)
+    ax.text(p_32[0] - 0.016, p_32[1] - 0.010, f"r32 ({p_32[1]:.3f})", ha="right", va="center", fontsize=9.0, color=ABL_AMB)
+    ax.text(p_mclf[0] + 0.004, p_mclf[1] + 0.018, f"MCLF\n({p_mclf[1]:.3f})", ha="center", va="bottom",
+            fontsize=9.0, color=BASE_CAS, linespacing=1.04)
+    ax.text(0.800, 0.482, "+Adapt\n+12.3 pp", ha="right", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.06)
+    ax.text(p_ours[0] + 0.014, p_ours[1] + 0.016, f"Ours\n{p_ours[1]:.3f}", ha="left", va="bottom",
+            fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.04)
 
     ax.set_xlabel("DIR Indoor Rogue AUC (\u2191)", fontsize=9.0, color=BLK)
     ax.set_ylabel("DIR Indoor Strict H (\u2191)", fontsize=9.0, color=BLK)
@@ -1161,6 +1212,7 @@ def build_fig7() -> None:
         r3c["dir_in2out_mosd_rank_32"]["strict_3way_h_score"]["point"],
     ]
 
+    ax.grid(True, axis="y", color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     ax.axvspan(1.62, 2.38, facecolor=OURS_TINT, edgecolor="none", lw=0, alpha=0.85, zorder=1)
     ax.plot(xs, r2_sh, color=OURS_C, lw=1.7, ls="-", zorder=3, label="R2")
     ax.plot(dir_xs, dir_in_sh, color=ABL_AMB, lw=1.6, ls="--", zorder=3, label="DIR-In")
@@ -1173,12 +1225,20 @@ def build_fig7() -> None:
     ax.scatter(2, r2_sh[2], s=115, color=OURS_C, ec=BLK, lw=0.7, marker="*", zorder=6)
     ax.scatter(2, dir_in_sh[0], s=115, color=ABL_AMB, ec=BLK, lw=0.7, marker="*", zorder=6)
     ax.scatter(2, dir_nl_sh[0], s=85, color=BASE_FLAT, ec=BLK, lw=0.65, marker="*", zorder=6)
-    ax.text(2.0, 0.562, "Ours", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    # Exact key rank values directly readable with zero overlap!
+    ax.text(0.05, r2_sh[0] - 0.032, f"{r2_sh[0]:.2f}", ha="left", va="top", fontsize=9.0, color=OURS_DARK)
+    ax.text(2.0, r2_sh[2] + 0.038, f"{r2_sh[2]:.3f}", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    ax.text(3.98, r2_sh[4] + 0.025, f"{r2_sh[4]:.2f}", ha="right", va="bottom", fontsize=9.0, color=OURS_DARK)
+    ax.text(1.75, dir_in_sh[0] - 0.028, f"{dir_in_sh[0]:.2f}", ha="right", va="top", fontsize=9.0, fontweight="bold", color=ABL_AMB)
+    ax.text(2.85, dir_in_sh[1] - 0.022, f"{dir_in_sh[1]:.2f}", ha="right", va="top", fontsize=9.0, color=ABL_AMB)
+    ax.text(3.98, dir_in_sh[2] + 0.025, f"{dir_in_sh[2]:.2f}", ha="right", va="bottom", fontsize=9.0, color=ABL_AMB)
+    ax.text(1.75, dir_nl_sh[0] - 0.010, f"{dir_nl_sh[0]:.2f}", ha="right", va="center", fontsize=9.0, fontweight="bold", color=BASE_FLAT)
+    ax.text(3.15, dir_nl_sh[1] - 0.032, f"{dir_nl_sh[1]:.2f}", ha="left", va="top", fontsize=9.0, color=BASE_FLAT)
 
     ax.set_xticks(xs)
     xt = ax.set_xticklabels(xlbls, fontsize=9.0)
     xt[2].set_fontweight("bold"); xt[2].set_color(OURS_DARK)
-    ax.set_ylim(0.20, 0.63)
+    ax.set_ylim(0.19, 0.65)
     ax.set_xlabel("Subspace Rank", fontsize=9.0, color=BLK)
     ax.set_ylabel("Strict 3-Way H (\u2191)", fontsize=9.0, color=BLK)
     fp.clean_axes(ax, x_arrow=True, y_arrow=True)
@@ -1210,6 +1270,9 @@ def build_fig7() -> None:
         ax_r1.text(0.135, y0 + 0.16, r_lbl, ha="right", va="bottom", fontsize=9.0,
                    fontweight="bold" if r_lbl == "Ours" else "normal",
                    color=OURS_DARK if r_lbl == "Ours" else CHAR)
+    # Explicit exact mean readout on EVERY ridge!
+    ax_r1.text(0.51, 2.48, "0.43", ha="left", va="bottom", fontsize=9.0, color=BASE_FLAT)
+    ax_r1.text(0.44, 1.38, "0.33", ha="left", va="bottom", fontsize=9.0, color=BASE_CAS)
     ax_r1.text(0.455, 0.24, "0.30* (5/5 \u2193)", ha="left", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
     ax_r1.set_xlim(0.14, 0.63); ax_r1.set_ylim(-0.08, 3.05)
     ax_r1.set_xticks([0.2, 0.3, 0.4, 0.5, 0.6])
@@ -1237,7 +1300,10 @@ def build_fig7() -> None:
         ax_r2.text(-1.5, y0 + 0.16, r_lbl, ha="right", va="bottom", fontsize=9.0,
                    fontweight="bold" if r_lbl == "Ours" else "normal",
                    color=OURS_DARK if r_lbl == "Ours" else CHAR)
-    ax_r2.text(28.0, 0.20, "104\u00b0* (+12.2\u00b0)", ha="left", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    # Explicit exact mean readout on EVERY angle ridge!
+    ax_r2.text(25.0, 2.25, "10\u00b0", ha="left", va="bottom", fontsize=9.0, color=ABL_AMB)
+    ax_r2.text(62.0, 1.25, "91\u00b0", ha="right", va="bottom", fontsize=9.0, color=BASE_CAS)
+    ax_r2.text(24.0, 0.20, "104\u00b0* (+12.2\u00b0)", ha="left", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
     ax_r2.set_xlim(0.0, 130.0); ax_r2.set_ylim(-0.08, 3.05)
     ax_r2.set_xticks([0, 30, 60, 90, 120])
     ax_r2.set_xticklabels(["0\u00b0", "30\u00b0", "60\u00b0", "90\u00b0", "120\u00b0"], fontsize=9.0)
@@ -1254,6 +1320,7 @@ def build_fig7() -> None:
     a_zh = np.array([0.0, iq["wl_g1_p0"]["zh"]["mean"], iq["wl_g3_p0"]["zh"]["mean"], iq["wl_g5_p0"]["zh"]["mean"]])
     a_zhp = np.array([0.0, iq["wl_g1_p0"]["zhp"]["mean"], iq["wl_g3_p0"]["zhp"]["mean"], iq["wl_g5_p0"]["zhp"]["mean"]])
 
+    ax3.grid(True, axis="y", color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     ax3.axhline(0.01, color=GAIN_GRN, lw=1.05, ls="--", zorder=2)
     ax3.text(0.18, 0.0110, "0.01 bound", ha="left", va="bottom", fontsize=9.0, fontweight="bold", color=GAIN_GRN)
 
@@ -1263,8 +1330,14 @@ def build_fig7() -> None:
     ax3.plot(a_x, a_zhp, color=OURS_C, lw=1.85, ls="-", marker="o", ms=4.6, label="Ours Orth.", zorder=5)
     ax3.plot(a_x, a_zh, color=BASE_CAS, lw=1.35, ls=":", marker="s", ms=4.0, label="Raw HW", zorder=5)
 
+    # Exact 5 dB endpoint drift values directly readable!
+    ax3.text(4.85, a_zp[-1] + 0.0012, f"{a_zp[-1]:.3f}", ha="right", va="bottom", fontsize=9.0, fontweight="bold", color=ABL_AMB)
+    ax3.text(4.85, a_zhp[-1] + 0.0022, f"{a_zhp[-1]:.3f}", ha="right", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    ax3.text(4.85, a_zh[-1] - 0.0018, f"{a_zh[-1]:.3f}", ha="right", va="top", fontsize=9.0, color=BASE_CAS)
+
     ax3.set_xlabel("WL I/Q Skew (dB)", fontsize=9.0, color=BLK)
     ax3.set_ylabel("Cosine Drift (\u2193)", fontsize=9.0, color=BLK)
+    ax3.set_xlim(-0.15, 5.30)
     ax3.set_ylim(0.0, 0.029)
     fp.clean_axes(ax3, x_arrow=True, y_arrow=True)
     leg3 = ax3.legend(loc="lower center", bbox_to_anchor=(0.38, 1.07), frameon=True, facecolor=WHITE,
@@ -1351,15 +1424,18 @@ def build_fig8() -> None:
         ax_rt.set_xlim(0.0, 1.12); ax_rt.set_ylim(ylo, yhi); ax_rt.axis("off"); ax_rt.set_facecolor("none")
 
         if idx == 0:
-            ax.text(xlo + 0.06 * (xhi - xlo), yhi - 0.10 * (yhi - ylo), "Collapsed 1D\n(no rogue region)",
-                    ha="left", va="top", fontsize=9.0, color=ABL_CRIM, linespacing=1.22)
+            ax.text(xlo + 0.06 * (xhi - xlo), yhi - 0.10 * (yhi - ylo),
+                    f"Collapsed 1D\n(no rogue region)\n" + r"$\tau_{\mathrm{m}}$=" + f"{tm:.2f}",
+                    ha="left", va="top", fontsize=9.0, color=ABL_CRIM, linespacing=1.18)
         else:
-            ax.text(xlo + 0.05 * (xhi - xlo), yhi - 0.06 * (yhi - ylo), "Unseen",
-                    ha="left", va="top", fontsize=9.0, fontweight="bold", color=ABL_CRIM)
+            ax.text(xlo + 0.05 * (xhi - xlo), yhi - 0.05 * (yhi - ylo),
+                    f"Unseen\n" + r"$\tau_{\mathrm{m}}$=" + f"{tm:.2f}",
+                    ha="left", va="top", fontsize=9.0, fontweight="bold", color=ABL_CRIM, linespacing=1.10)
             ax.text(tm + 0.25, yhi - 0.04 * (yhi - ylo), "Authorized",
                     ha="left", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK)
-            ax.text(xhi - 0.25, ylo + 0.04 * (yhi - ylo), "Rogue",
-                    ha="right", va="bottom", fontsize=9.0, fontweight="bold", color=ABL_AMB)
+            ax.text(-1.55, ylo + 0.03 * (yhi - ylo),
+                    "Rogue\n" + r"$\tau_{\mathrm{u}}$=" + f"{tu:.2f}",
+                    ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=ABL_AMB, linespacing=1.05)
 
     fig.legend(first_handles, first_labels, loc="upper center", bbox_to_anchor=(0.51, 0.988), frameon=True,
                facecolor=WHITE, edgecolor=LGRAY, fontsize=9.0, ncol=5, columnspacing=0.85, handletextpad=0.30, borderpad=0.22)
