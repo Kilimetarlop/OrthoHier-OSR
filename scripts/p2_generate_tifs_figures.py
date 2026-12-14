@@ -762,101 +762,177 @@ def build_fig3() -> None:
 
 
 # =============================================================================
-# FIG. 4: Cross-Domain Generalization (Heatmap + Lollipop + Security Map)
+# FIG. 4: Cross-Domain Multi-Regime Annotated Heatmaps (Replaces Old Table III)
 # =============================================================================
 def build_fig4() -> None:
     r1 = dict(json.load(open(TABLES / "p2_e3_drffr1_v41.json", encoding="utf-8"))["summary_by_method"])
+    din = dict(json.load(open(TABLES / "p2_e4_dir_in2in_v41.json", encoding="utf-8"))["summary_by_method"])
+    dout = dict(json.load(open(TABLES / "p2_e4_dir_in2out_v41.json", encoding="utf-8"))["summary_by_method"])
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
     r1["mc_late_fusion"] = v42["mc_late_fusion"]["drff_r1"]
+    din["mc_late_fusion"] = v42["mc_late_fusion"]["dir_in2in"]
+    dout["mc_late_fusion"] = v42["mc_late_fusion"]["dir_in2out"]
+
+    fig = plt.figure(figsize=(W_PRINT, 2.46), facecolor=WHITE)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 1.0, 1.0], left=0.092, right=0.986, top=0.81, bottom=0.14, wspace=0.09)
+
+    m_order = ["ge_osr", "arpl", "energy", "naive_cascade", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
+    lbl_m = ["GE-OSR", "ARPL", "Energy", "NC", "MC", "MCLF", "Ours"]
+    col_keys = [
+        ("known_unit_acc", "Known\n\u2191"),
+        ("rogue_unit_auroc", "Rogue\n\u2191"),
+        ("rogue_vs_unseen_auroc", "RvU\n\u2191"),
+        ("strict_3way_h_score", "Strict H\n\u2191"),
+    ]
+    regimes = [
+        ("(a) DRFF-R1 Cross-Height", r1),
+        ("(b) DroneRFb-DIR Indoor", din),
+        ("(c) DroneRFb-DIR Outdoor NLOS", dout),
+    ]
+
+    for p_idx, (subcap, dd) in enumerate(regimes):
+        ax = fig.add_subplot(gs[0, p_idx])
+        ax.set_facecolor("none")
+        mat = np.array([[dd[m][ck]["point"] for ck, _ in col_keys] for m in m_order], dtype=float)
+        col_min = mat.min(axis=0, keepdims=True)
+        col_max = mat.max(axis=0, keepdims=True)
+        norm_mat = (mat - col_min) / np.maximum(col_max - col_min, 1e-6)
+
+        n_rows, n_cols = mat.shape
+        for r_i in range(n_rows):
+            for c_i in range(n_cols):
+                val = mat[r_i, c_i]
+                nv = float(norm_mat[r_i, c_i])
+                fc = CMAP_HEAT(0.08 + 0.85 * nv)
+                is_best = abs(val - col_max[0, c_i]) < 5e-4
+                ax.add_patch(Rectangle((c_i, n_rows - 1 - r_i), 1.0, 1.0, fc=fc, ec=WHITE, lw=0.9, zorder=2))
+                txt_col = WHITE if nv > 0.62 else (OURS_DARK if is_best else CHAR)
+                ax.text(c_i + 0.5, n_rows - 0.5 - r_i, f"{val:.3f}", ha="center", va="center",
+                        fontsize=9.0, fontweight="bold" if is_best else "normal", color=txt_col, zorder=4)
+
+        ax.plot([0, n_cols], [1.0, 1.0], color=BLK, lw=1.30, zorder=5)
+        ax.add_patch(Rectangle((0.03, 0.03), n_cols - 0.06, 0.94, fc="none", ec=OURS_C, lw=1.80, zorder=6, clip_on=False))
+        ax.set_xlim(0, n_cols); ax.set_ylim(0, n_rows)
+        ax.set_xticks([0.5, 1.5, 2.5, 3.5])
+        ax.set_xticklabels([cl for _, cl in col_keys], fontsize=9.0, color=BLK)
+        ax.xaxis.tick_top()
+        ax.tick_params(axis="x", length=0, pad=3)
+
+        ax.set_yticks([n_rows - 0.5 - i for i in range(n_rows)])
+        if p_idx == 0:
+            yt = ax.set_yticklabels(lbl_m, fontsize=9.0)
+            for idx_y, t in enumerate(yt):
+                if idx_y == n_rows - 1:
+                    t.set_fontweight("bold")
+                    t.set_color(OURS_DARK)
+                else:
+                    t.set_color(CHAR)
+        else:
+            ax.set_yticklabels([])
+        ax.tick_params(axis="y", length=0, pad=3)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+
+        ax.text(n_cols * 0.5, -0.52, subcap, ha="center", va="top", fontsize=9.2, color=BLK)
+
+    save_fig(fig, "fig4_cross_domain_regimes")
+
+
+# =============================================================================
+# FIG. 5: Frozen Extrapolation Plate (Replaces Old Table IV)
+# =============================================================================
+def build_fig5() -> None:
     cr = dict(json.load(open(TABLES / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"])
     cr["mc_late_fusion"] = json.load(open(TABLES / "p2_v43_mclf_cross_eval.json", encoding="utf-8"))["methods"]["mc_late_fusion"]
 
-    fig = plt.figure(figsize=(W_PRINT, 2.26), facecolor=WHITE)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.18, 0.98, 1.04], left=0.095, right=0.985, top=0.80, bottom=0.25, wspace=0.42)
+    fig = plt.figure(figsize=(W_PRINT, 2.52), facecolor=WHITE)
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.96, 1.48, 0.92], left=0.072, right=0.988, top=0.79, bottom=0.28, wspace=0.34)
 
-    # --- Panel (a): Annotated Performance Heatmap on DRFF-R1 Cross-Height ---
-    ax = fig.add_subplot(gs[0, 0])
-    ax.set_facecolor("none")
-    m_r1 = ["ge_osr", "arpl", "energy", "naive_cascade", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
-    lbl_r1 = ["GE-OSR", "ARPL", "Energy", "NC", "MC", "MCLF", "Ours"]
-    col_keys = [("unseen_model_auroc", "Unseen\n\u2191"), ("rogue_vs_unseen_auroc", "RvU\n\u2191"), ("strict_3way_h_score", "Strict H\n\u2191")]
-    mat = np.array([[r1[m][ck]["point"] for ck, _ in col_keys] for m in m_r1], dtype=float)
-    # Column-normalized color intensity so each metric highlights its column winner cleanly
-    col_min = mat.min(axis=0, keepdims=True)
-    col_max = mat.max(axis=0, keepdims=True)
-    norm_mat = (mat - col_min) / np.maximum(col_max - col_min, 1e-6)
+    m5 = ["ge_osr", "energy", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
 
-    n_rows, n_cols = mat.shape
-    for r_i in range(n_rows):
-        for c_i in range(n_cols):
-            val = mat[r_i, c_i]
-            nv = float(norm_mat[r_i, c_i])
-            fc = CMAP_HEAT(0.08 + 0.86 * nv)
-            is_best = abs(val - col_max[0, c_i]) < 5e-4
-            ax.add_patch(Rectangle((c_i, n_rows - 1 - r_i), 1.0, 1.0, fc=fc, ec=WHITE, lw=1.0, zorder=2))
-            txt_col = WHITE if nv > 0.62 else (OURS_DARK if is_best else CHAR)
-            ax.text(c_i + 0.5, n_rows - 0.5 - r_i, f"{val:.3f}", ha="center", va="center",
-                    fontsize=9.0, fontweight="bold" if is_best else "normal", color=txt_col, zorder=4)
+    # --- Panel (a): Dual-Frequency 2D Quadrant (Bubble area = RogueAUC) ---
+    ax2 = fig.add_subplot(gs[0, 0])
+    ax2.set_xlim(0.0, 7.2); ax2.set_ylim(0.0, 0.63)
+    xmod = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"] * 100.0 for m in m5]
+    sh = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["strict_3way_h_score"] for m in m5]
+    rauc = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["rogue_unit_auroc"] for m in m5]
 
-    # Divider between Baselines (rows 0-4) and Ours (row 5) + Bold sapphire highlight frame on Ours
-    ax.plot([0, n_cols], [1.0, 1.0], color=BLK, lw=1.35, zorder=5)
-    ax.add_patch(Rectangle((0.02, 0.02), n_cols - 0.04, 0.96, fc="none", ec=OURS_C, lw=1.8, zorder=6))
-
-    ax.set_xlim(0, n_cols); ax.set_ylim(0, n_rows)
-    ax.set_xticks([0.5, 1.5, 2.5])
-    ax.set_xticklabels([cl for _, cl in col_keys], fontsize=9.0, color=BLK)
-    ax.xaxis.tick_top()
-    ax.tick_params(axis="x", length=0, pad=3)
-    ax.set_yticks([n_rows - 0.5 - i for i in range(n_rows)])
-    yt = ax.set_yticklabels(lbl_r1, fontsize=9.0)
-    for idx_y, t in enumerate(yt):
-        if idx_y == n_rows - 1:
-            t.set_fontweight("bold")
-            t.set_color(OURS_DARK)
-        else:
-            t.set_color(CHAR)
-    ax.tick_params(axis="y", length=0, pad=3)
-    for sp in ax.spines.values():
-        sp.set_visible(False)
-
-    # --- Panel (b): 2D Operating-Point Quadrant Map on Dual-Frequency Shift ---
-    ax2 = fig.add_subplot(gs[0, 1])
-    ax2.set_xlim(0.0, 7.2); ax2.set_ylim(0.0, 0.62)
-    m4 = ["ge_osr", "energy", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
-    xmod = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"] * 100.0 for m in m4]
-    sh = [cr[m]["p2_e2_ds4"]["pooled_metrics"]["strict_3way_h_score"] for m in m4]
-
-    ax2.add_patch(Rectangle((0.0, 0.44), 2.2, 0.18, fc=OURS_TINT, ec="none", alpha=0.72, zorder=0))
-    fp.arrow(ax2, [(6.1, 0.49), (4.6, 0.565)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
+    ax2.add_patch(Rectangle((0.0, 0.44), 2.15, 0.19, fc=OURS_TINT, ec="none", alpha=0.72, zorder=0))
+    fp.arrow(ax2, [(6.1, 0.49), (4.6, 0.568)], color=OURS_C, lw=1.15, head_pt=5.5, width_pt=4.0)
     ax2.text(5.8, 0.445, "Better", ha="center", va="top", fontsize=9.0, fontweight="bold", color=OURS_DARK)
 
-    ax2.scatter(xmod[0], sh[0], s=54, facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
-    ax2.scatter(xmod[1], sh[1], s=54, facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
-    ax2.scatter(xmod[2], sh[2], s=58, facecolors="#D4D8DE", edgecolors=BASE_CAS, lw=1.1, marker="s", zorder=5)
-    ax2.scatter(xmod[3], sh[3], s=58, facecolors="#FDECD6", edgecolors=ABL_AMB, lw=1.1, marker="D", zorder=5)
-    ax2.scatter(xmod[4], sh[4], s=175, color=OURS_C, edgecolors=BLK, lw=0.85, marker="*", zorder=7)
+    ax2.scatter(xmod[0], sh[0], s=42 + 40 * (rauc[0] - 0.70), facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
+    ax2.scatter(xmod[1], sh[1], s=42 + 40 * (rauc[1] - 0.70), facecolors="#D8E7EB", edgecolors=BASE_FLAT, lw=1.1, marker="o", zorder=5)
+    ax2.scatter(xmod[2], sh[2], s=48 + 40 * (rauc[2] - 0.70), facecolors="#D4D8DE", edgecolors=BASE_CAS, lw=1.1, marker="s", zorder=5)
+    ax2.scatter(xmod[3], sh[3], s=48 + 40 * (rauc[3] - 0.70), facecolors="#FDECD6", edgecolors=ABL_AMB, lw=1.1, marker="D", zorder=5)
+    ax2.scatter(xmod[4], sh[4], s=185, color=OURS_C, edgecolors=BLK, lw=0.85, marker="*", zorder=7)
 
-    ax2.text(xmod[0] - 0.90, sh[0] - 0.020, "GE-OSR", ha="right", va="center", fontsize=9.0, color=BASE_FLAT)
-    ax2.text(xmod[1] - 0.15, sh[1] + 0.095, "Energy", ha="center", va="bottom", fontsize=9.0, color=BASE_FLAT)
+    ax2.text(xmod[0] - 0.90, sh[0] - 0.015, "GE-OSR", ha="right", va="center", fontsize=9.0, color=BASE_FLAT)
+    ax2.text(xmod[1] - 0.10, sh[1] + 0.095, "Energy", ha="center", va="bottom", fontsize=9.0, color=BASE_FLAT)
     ax2.text(xmod[2] + 0.30, sh[2] - 0.075, "MC", ha="center", va="top", fontsize=9.0, color=BASE_CAS)
     ax2.text(xmod[3] + 0.05, sh[3] + 0.058, "MCLF", ha="center", va="bottom", fontsize=9.0, color=ABL_AMB)
-    ax2.text(xmod[4] + 0.30, sh[4] - 0.085, "Ours\n0.98%", ha="center", va="top",
-             fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.15)
+    ax2.text(xmod[4] + 0.35, sh[4] - 0.085, "Ours\n0.98%", ha="center", va="top",
+             fontsize=9.0, fontweight="bold", color=OURS_DARK, linespacing=1.12)
 
-    ax2.set_xlabel("Cross-Model Err (%) \u2193", fontsize=9.2, color=BLK)
-    ax2.set_ylabel("Strict 3-Way H (\u2191)", fontsize=9.2, color=BLK)
+    ax2.set_xlabel("Cross-Model Err (%) \u2193", fontsize=9.0, color=BLK)
+    ax2.set_ylabel("Strict 3-Way H (\u2191)", fontsize=9.0, color=BLK)
     fp.clean_axes(ax2, x_arrow=True, y_arrow=True)
+
+    # --- Panel (b): Cross-Corpus & Cross-Brand Annotated Metric Matrix (Replaces Table IV bottom) ---
+    axm = fig.add_subplot(gs[0, 1])
+    axm.set_facecolor("none")
+    row_lbls = ["GE-OSR", "Energy", "MC", "MCLF", "Ours"]
+    col_specs = [
+        ("p2_e3_r2_to_r1_unique3", "auroc_knownmod_vs_ext", True, "R1\nKM\u2191"),
+        ("p2_e3_r2_to_r1_unique3", "unseen_model_reject_rate", True, "R1\nRej\u2191"),
+        ("p2_e5_tampere_all", "auth_penetration_rate", False, "All\nPen\u2193"),
+        ("p2_e5_tampere_nondji", "auroc_knownmod_vs_ext", True, "NDJ\nKM\u2191"),
+        ("p2_e5_tampere_nondji", "tur95_knownmod_vs_ext", True, "NDJ\nT95\u2191"),
+    ]
+    mat = np.array([[cr[m][tk][mk]["mean"] for tk, mk, _, _ in col_specs] for m in m5], dtype=float)
+    n_r, n_c = mat.shape
+    for ci, (_, _, hi, _) in enumerate(col_specs):
+        col = mat[:, ci]
+        cmin, cmax = float(col.min()), float(col.max())
+        best_v = cmax if hi else cmin
+        for ri in range(n_r):
+            v = float(col[ri])
+            nv = ((v - cmin) / max(cmax - cmin, 1e-6)) if hi else ((cmax - v) / max(cmax - cmin, 1e-6))
+            fc = CMAP_HEAT(0.08 + 0.85 * nv)
+            is_best = abs(v - best_v) < 5e-4
+            axm.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=0.9, zorder=2))
+            tcol = WHITE if nv > 0.62 else (OURS_DARK if is_best else CHAR)
+            axm.text(ci + 0.5, n_r - 0.5 - ri, f"{v:.3f}", ha="center", va="center",
+                     fontsize=9.0, fontweight="bold" if is_best else "normal", color=tcol, zorder=4)
+
+    axm.plot([0, n_c], [1.0, 1.0], color=BLK, lw=1.30, zorder=5)
+    axm.add_patch(Rectangle((0.03, 0.03), n_c - 0.06, 0.94, fc="none", ec=OURS_C, lw=1.80, zorder=6, clip_on=False))
+    axm.set_xlim(0, n_c); axm.set_ylim(0, n_r)
+    axm.set_xticks([i + 0.5 for i in range(n_c)])
+    axm.set_xticklabels([lbl for _, _, _, lbl in col_specs], fontsize=9.0, color=BLK)
+    axm.xaxis.tick_top()
+    axm.tick_params(axis="x", length=0, pad=3)
+    axm.set_yticks([n_r - 0.5 - i for i in range(n_r)])
+    ytm = axm.set_yticklabels(row_lbls, fontsize=9.0)
+    for idx_y, t in enumerate(ytm):
+        if idx_y == n_r - 1:
+            t.set_fontweight("bold"); t.set_color(OURS_DARK)
+        else:
+            t.set_color(CHAR)
+    axm.tick_params(axis="y", length=0, pad=3)
+    for sp in axm.spines.values():
+        sp.set_visible(False)
 
     # --- Panel (c): 15-Checkpoint Boxplot + Jitter Distribution on Non-DJI Tampere ---
     ax3 = fig.add_subplot(gs[0, 2])
     ax3.set_xlim(-0.55, 4.65); ax3.set_ylim(0.48, 1.10)
     dists = [
         [float(r["auroc_knownmod_vs_ext"]) for r in cr[m]["p2_e5_tampere_nondji"]["per_ckpt"]]
-        for m in m4
+        for m in m5
     ]
     box_cols = [BASE_FLAT, BASE_FLAT, BASE_CAS, ABL_AMB, OURS_C]
     box_fcs = ["#E4EFF2", "#E4EFF2", "#E2E5EA", "#FDECD6", OURS_TINT]
-    pos = np.arange(len(m4))
+    pos = np.arange(len(m5))
 
     ax3.add_patch(Rectangle((3.52, 0.50), 1.00, 0.56, fc=OURS_TINT, ec="none", alpha=0.50, zorder=0))
     bp = ax3.boxplot(
@@ -867,11 +943,9 @@ def build_fig4() -> None:
         zorder=3,
     )
     for i, patch in enumerate(bp["boxes"]):
-        patch.set_facecolor(box_fcs[i])
-        patch.set_edgecolor(box_cols[i])
+        patch.set_facecolor(box_fcs[i]); patch.set_edgecolor(box_cols[i])
         patch.set_linewidth(1.8 if i == 4 else 1.05)
 
-    # Deterministic jittered 15-checkpoint swarm overlay + bold Ours mean star
     rng = np.random.default_rng(42)
     for i, vals_i in enumerate(dists):
         jit = rng.uniform(-0.14, 0.14, size=len(vals_i))
@@ -883,23 +957,22 @@ def build_fig4() -> None:
 
     ax3.set_xticks(pos)
     xt3 = ax3.set_xticklabels(["GE", "Eng", "MC", "LF", "Ours"], fontsize=9.0)
-    xt3[4].set_fontweight("bold")
-    xt3[4].set_color(OURS_DARK)
+    xt3[4].set_fontweight("bold"); xt3[4].set_color(OURS_DARK)
     ax3.tick_params(axis="x", pad=5)
-    ax3.set_ylabel("Non-DJI AUROC (\u2191)", fontsize=9.2, color=BLK)
-    ax3.set_xlabel("15 Frozen Ckpts", fontsize=9.2, color=BLK)
+    ax3.set_ylabel("Non-DJI AUROC (\u2191)", fontsize=9.0, color=BLK)
+    ax3.set_xlabel("15 Frozen Ckpts", fontsize=9.0, color=BLK)
     fp.clean_axes(ax3, x_arrow=True, y_arrow=True)
 
-    fig.text(0.21, 0.042, "(a) Cross-Height Heatmap (DRFF-R1)", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.54, 0.042, "(b) Dual-Freq Trade-Off Quadrant", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.87, 0.042, "(c) Non-DJI 15-Ckpt Distribution", ha="center", va="center", fontsize=9.2, color=BLK)
-    save_fig(fig, "fig4_cross_domain_generalization")
+    fig.text(0.18, 0.038, "(a) Dual-Freq Quadrant", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.55, 0.038, "(b) Cross-Corpus & Brand Matrix", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.88, 0.038, "(c) Non-DJI 15-Ckpt Spread", ha="center", va="center", fontsize=9.2, color=BLK)
+    save_fig(fig, "fig5_frozen_extrapolation")
 
 
 # =============================================================================
-# FIG. 5: Pure Cosine-Energy 2x2 Factorial Profile Curves & 3-Seed Delta Matrix
+# FIG. 6: Complete Causal Identifiability & 10-Row Ablation Delta Matrix (Replaces Table V)
 # =============================================================================
-def build_fig5() -> None:
+def build_fig6() -> None:
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
     v43 = json.load(open(TABLES / "p2_v43_master_summary.json", encoding="utf-8"))
     din = v42["dir_2x2_factorial"]["dir_in2in"]
@@ -908,10 +981,10 @@ def build_fig5() -> None:
     r3c = v43["r3_controls"]
     mclf_in = v42["mc_late_fusion"]["dir_in2in"]
 
-    fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
-    gs = fig.add_gridspec(1, 2, width_ratios=[0.98, 1.12], left=0.072, right=0.985, top=0.77, bottom=0.25, wspace=0.60)
+    fig = plt.figure(figsize=(W_PRINT, 2.92), facecolor=WHITE)
+    gs = fig.add_gridspec(1, 2, width_ratios=[0.84, 1.32], left=0.072, right=0.988, top=0.81, bottom=0.20, wspace=0.48)
 
-    # --- Panel (a): Pure Cosine-Energy 2x2 Factorial Profile Curves (DIR Indoor, 3 Seeds) ---
+    # --- Panel (a): Pure Cosine-Energy DIR Indoor Factorial Profile Curves ---
     ax = fig.add_subplot(gs[0, 0])
     metrics = [
         ("rogue_unit_auroc", "Rogue\nAUC \u2191"),
@@ -925,19 +998,17 @@ def build_fig5() -> None:
     v_r16m = [din["r16_masked"][k]["point"] for k, _ in metrics]
     v_ours = [din["adapt_masked"][k]["point"] for k, _ in metrics]
 
-    # Shaded zero-confounder causal-recovery band between r16 Unmasked and Ours (Adapt+Masked)
     ax.fill_between(x, v_r16u, v_ours, color=GAIN_TINT, alpha=0.80, zorder=1)
-
     ax.plot(x, v_mclf, color=BASE_CAS, lw=1.35, ls="-.", marker="s", ms=4.5, label="Base: MCLF", zorder=3)
     ax.plot(x, v_r16u, color=ABL_CRIM, lw=1.6, ls="--", marker="D", ms=5.0, mfc=WHITE, mew=1.2, label="Abl.: r16 Unmask", zorder=4)
     ax.plot(x, v_r16m, color=ABL_AMB, lw=1.5, ls=":", marker="o", ms=4.8, mfc=WHITE, mew=1.2, label="Abl.: r16 Mask", zorder=5)
-    ax.plot(x, v_ours, color=OURS_C, lw=2.2, ls="-", marker="*", ms=9.0, mec=BLK, mew=0.6, label="Ours (Adapt+Mask)", zorder=6)
+    ax.plot(x, v_ours, color=OURS_C, lw=2.2, ls="-", marker="*", ms=9.2, mec=BLK, mew=0.6, label="Ours (Adapt+Mask)", zorder=6)
 
     d_rog = (v_ours[0] - v_r16u[0]) * 100.0
     d_sh = (v_ours[2] - v_r16u[2]) * 100.0
     ax.text(0.06, 0.96, f"+{d_rog:.1f} pp*", ha="left", va="bottom",
             fontsize=9.0, fontweight="bold", color=GAIN_GRN, zorder=7)
-    ax.text(2.14, 0.61, f"+{d_sh:.1f} pp*", ha="left", va="bottom",
+    ax.text(2.05, 0.61, f"+{d_sh:.1f} pp*", ha="left", va="bottom",
             fontsize=9.0, fontweight="bold", color=GAIN_GRN, zorder=7)
 
     ax.set_xticks(x); ax.set_xticklabels([lbl for _, lbl in metrics], fontsize=9.0)
@@ -945,52 +1016,54 @@ def build_fig5() -> None:
     ax.set_ylabel("Score (\u2191)", fontsize=9.2, color=BLK)
     fp.clean_axes(ax, x_arrow=True, y_arrow=True)
 
-    leg = ax.legend(loc="lower center", bbox_to_anchor=(0.48, 1.07), frameon=True, facecolor=WHITE,
-                    edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.45, handlelength=1.3,
+    leg = ax.legend(loc="lower center", bbox_to_anchor=(0.48, 1.05), frameon=True, facecolor=WHITE,
+                    edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.42, handlelength=1.25,
                     handletextpad=0.22, borderpad=0.18)
     for t in leg.get_texts():
         if "Ours" in t.get_text():
-            t.set_fontweight("bold")
-            t.set_color(OURS_DARK)
+            t.set_fontweight("bold"); t.set_color(OURS_DARK)
         elif "Unmask" in t.get_text():
             t.set_color(ABL_CRIM)
 
-    # --- Panel (b): 100% 3-Seed Diverging Crimson-White-Blue Ablation Delta Matrix (pp vs Ours) ---
+    # --- Panel (b): Complete 10-Row x 5-Col 3-Seed Diverging Ablation Delta Matrix ---
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.set_facecolor("none")
-    m_keys = ["rogue_unit_auroc", "unseen_model_auroc", "rogue_vs_unseen_auroc", "strict_3way_h_score"]
-    c_lbls = ["Rogue\n\u2191", "Unseen\n\u2191", "RvU\n\u2191", "Strict H\n\u2191"]
+    m_keys = ["rogue_unit_auroc", "unseen_model_auroc", "rogue_vs_unseen_auroc", "strict_3way_h_score", "three_way_macro_f1"]
+    c_lbls = ["Rogue\n\u2191", "Unseen\n\u2191", "RvU\n\u2191", "Strict H\n\u2191", "3-Way\nF1 \u2191"]
 
     def delta_row(abl_d: dict, ref_d: dict) -> list[float]:
         return [(abl_d[k]["point"] - ref_d[k]["point"]) * 100.0 for k in m_keys]
 
     mat_rows = [
         ("In: r16 Unmask", delta_row(din["r16_unmasked"], din["adapt_masked"])),
+        ("In: r16 Mask", delta_row(din["r16_masked"], din["adapt_masked"])),
         ("In: r32 Mask", delta_row(r3c["dir_in2in_mosd_rank_32"], din["adapt_masked"])),
         ("NLOS: r16 Unmask", delta_row(dout["r16_unmasked"], dout["adapt_masked"])),
         ("R2: Raw Bridge", delta_row(r3c["drff_r2_raw_bridge"], r2a["full_adapt"])),
         ("R2: r16 Unmask", delta_row(r3c["drff_r2_r16_unmasked"], r2a["full_adapt"])),
         ("R2: w/o Bridge", delta_row(r2a["no_bridge"], r2a["full_adapt"])),
+        ("R2: w/o MOSD", delta_row(r2a["no_mosd"], r2a["full_adapt"])),
+        ("R2: w/o StopGrad", delta_row(r2a["no_detach_hsic"], r2a["full_adapt"])),
+        ("R2: w/o AsymAug", delta_row(r2a["no_asym_aug"], r2a["full_adapt"])),
     ]
     n_r, n_c = len(mat_rows), len(m_keys)
     for ri, (rlbl, rvals) in enumerate(mat_rows):
         for ci, dv in enumerate(rvals):
             if dv < 0:
-                t_norm = 0.50 - 0.46 * min(1.0, (abs(dv) / 30.0) ** 0.55)
+                t_norm = 0.50 - 0.46 * min(1.0, (abs(dv) / 28.0) ** 0.55)
             else:
                 t_norm = 0.50 + 0.42 * min(1.0, (dv / 10.0) ** 0.70)
             fc = CMAP_DIV(t_norm)
-            ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=1.0, zorder=2))
-            is_big = abs(dv) >= 6.0
-            tcol = WHITE if dv <= -12.0 else (ABL_CRIM if dv <= -3.0 else (OURS_DARK if dv >= 1.5 else CHAR))
+            ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=0.9, zorder=2))
+            is_big = abs(dv) >= 5.0
+            tcol = WHITE if dv <= -8.5 else (OURS_DARK if dv >= 3.5 else BLK)
             sign_s = "+" if dv > 0.05 else ""
             ax2.text(ci + 0.5, n_r - 0.5 - ri, f"{sign_s}{dv:.1f}", ha="center", va="center",
                      fontsize=9.0, fontweight="bold" if is_big else "normal", color=tcol, zorder=4)
 
-    ax2.plot([0, n_c], [n_r - 3.0, n_r - 3.0], color=BLK, lw=1.25, zorder=5)
-
+    ax2.plot([0, n_c], [n_r - 4.0, n_r - 4.0], color=BLK, lw=1.30, zorder=5)
     ax2.set_xlim(0, n_c); ax2.set_ylim(0, n_r)
-    ax2.set_xticks([0.5, 1.5, 2.5, 3.5])
+    ax2.set_xticks([i + 0.5 for i in range(n_c)])
     ax2.set_xticklabels(c_lbls, fontsize=9.0, color=BLK)
     ax2.xaxis.tick_top()
     ax2.tick_params(axis="x", length=0, pad=3)
@@ -1000,65 +1073,74 @@ def build_fig5() -> None:
     for sp in ax2.spines.values():
         sp.set_visible(False)
 
-    ax2.text(n_c * 0.5, -0.35, "3-Seed Delta vs Ours (pp; Red = Drop)", ha="center", va="top",
+    ax2.text(n_c * 0.5, -0.52, "3-Seed Delta vs Ours (pp; Red = Drop)", ha="center", va="top",
              fontsize=9.0, fontweight="bold", color=OURS_DARK)
 
-    fig.text(0.26, 0.040, "(a) DIR Indoor 2x2 Cosine-Energy Factorial", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.75, 0.040, "(b) 3-Seed Ablation Delta Matrix (pp)", ha="center", va="center", fontsize=9.2, color=BLK)
-    save_fig(fig, "fig5_identifiability_theorem_dir")
+    fig.text(0.24, 0.032, "(a) DIR Indoor Factorial Curves", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.74, 0.032, "(b) Complete 3-Seed Ablation Delta Matrix (pp)", ha="center", va="center", fontsize=9.2, color=BLK)
+    save_fig(fig, "fig6_identifiability_and_ablation")
 
 
 # =============================================================================
-# FIG. 6: Mechanism Audit (3-Seed Rank + Linear/Nonlinear Matrix + WL I/Q)
+# FIG. 7: Physical Mechanism & Complete Disentanglement Audit (Replaces Table VI)
 # =============================================================================
-def build_fig6() -> None:
+def build_fig7() -> None:
     v42 = json.load(open(TABLES / "p2_v42_master_summary.json", encoding="utf-8"))
     v43 = json.load(open(TABLES / "p2_v43_master_summary.json", encoding="utf-8"))
     aud = json.load(open(TABLES / "p2_v42_claude_audits.json", encoding="utf-8"))["nonlinear_and_iq"]
     r3a = json.load(open(TABLES / "p2_v43_r3_audits.json", encoding="utf-8"))
     r2a = v42["r2_3seed_ablations"]
     din = v42["dir_2x2_factorial"]["dir_in2in"]
+    dout = v42["dir_2x2_factorial"]["dir_in2out"]
     r3c = v43["r3_controls"]
 
-    fig = plt.figure(figsize=(W_PRINT, 2.20), facecolor=WHITE)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.02, 1.24, 0.98], left=0.075, right=0.985, top=0.77, bottom=0.31, wspace=0.42)
+    fig = plt.figure(figsize=(W_PRINT, 2.48), facecolor=WHITE)
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.96, 1.48, 0.90], left=0.072, right=0.988, top=0.77, bottom=0.29, wspace=0.38)
 
-    # --- Panel (a): Cross-Corpus Subspace Rank Trade-Off (DRFF-R2 + DIR Indoor Strict H, 3 Seeds) ---
+    # --- Panel (a): Evaluated-Regime Subspace Rank Regret Curves (R2 + DIR-In + DIR-NLOS) ---
     ax = fig.add_subplot(gs[0, 0])
     xs = [0, 1, 2, 3, 4]
     xlbls = ["2", "4", "Adp.", "16", "32"]
     r_keys = ["mosd_rank_2", "mosd_rank_4", "full_adapt", "mosd_rank_16", "mosd_rank_32"]
     r2_sh = [r2a[k]["strict_3way_h_score"]["point"] for k in r_keys]
     dir_xs = [2, 3, 4]
-    dir_sh = [
+    dir_in_sh = [
         din["adapt_masked"]["strict_3way_h_score"]["point"],
         din["r16_masked"]["strict_3way_h_score"]["point"],
         r3c["dir_in2in_mosd_rank_32"]["strict_3way_h_score"]["point"],
     ]
+    dir_nl_sh = [
+        dout["adapt_masked"]["strict_3way_h_score"]["point"],
+        dout["r16_masked"]["strict_3way_h_score"]["point"],
+        r3c["dir_in2out_mosd_rank_32"]["strict_3way_h_score"]["point"],
+    ]
 
-    ax.axvspan(1.60, 2.40, facecolor=OURS_TINT, edgecolor="none", lw=0, alpha=0.85, zorder=1)
-    ax.plot(xs, r2_sh, color=OURS_C, lw=1.7, ls="-", zorder=3, label="R2 H \u2191")
-    ax.plot(dir_xs, dir_sh, color=ABL_AMB, lw=1.65, ls="--", zorder=3, label="DIR H \u2191")
+    ax.axvspan(1.62, 2.38, facecolor=OURS_TINT, edgecolor="none", lw=0, alpha=0.85, zorder=1)
+    ax.plot(xs, r2_sh, color=OURS_C, lw=1.7, ls="-", zorder=3, label="R2")
+    ax.plot(dir_xs, dir_in_sh, color=ABL_AMB, lw=1.6, ls="--", zorder=3, label="DIR-In")
+    ax.plot(dir_xs, dir_nl_sh, color=BASE_FLAT, lw=1.5, ls=":", zorder=3, label="NLOS")
     for i in (0, 1, 3, 4):
-        ax.scatter(xs[i], r2_sh[i], s=32, fc=WHITE, ec=OURS_C, lw=1.15, marker="D", zorder=5)
+        ax.scatter(xs[i], r2_sh[i], s=28, fc=WHITE, ec=OURS_C, lw=1.1, marker="D", zorder=5)
     for i in (1, 2):
-        ax.scatter(dir_xs[i], dir_sh[i], s=32, fc=WHITE, ec=ABL_AMB, lw=1.15, marker="D", zorder=5)
-    ax.scatter(2, r2_sh[2], s=125, color=OURS_C, ec=BLK, lw=0.7, marker="*", zorder=6)
-    ax.scatter(2, dir_sh[0], s=125, color=ABL_AMB, ec=BLK, lw=0.7, marker="*", zorder=6)
+        ax.scatter(dir_xs[i], dir_in_sh[i], s=28, fc=WHITE, ec=ABL_AMB, lw=1.1, marker="D", zorder=5)
+        ax.scatter(dir_xs[i], dir_nl_sh[i], s=26, fc=WHITE, ec=BASE_FLAT, lw=1.1, marker="o", zorder=5)
+    ax.scatter(2, r2_sh[2], s=115, color=OURS_C, ec=BLK, lw=0.7, marker="*", zorder=6)
+    ax.scatter(2, dir_in_sh[0], s=115, color=ABL_AMB, ec=BLK, lw=0.7, marker="*", zorder=6)
+    ax.scatter(2, dir_nl_sh[0], s=85, color=BASE_FLAT, ec=BLK, lw=0.65, marker="*", zorder=6)
     ax.text(2.0, 0.562, "Ours", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=OURS_DARK)
 
     ax.set_xticks(xs)
     xt = ax.set_xticklabels(xlbls, fontsize=9.0)
-    xt[2].set_fontweight("bold")
-    xt[2].set_color(OURS_DARK)
-    ax.set_ylim(0.30, 0.625)
-    ax.set_xlabel("Subspace Rank (3 Seeds)", fontsize=9.0, color=BLK)
+    xt[2].set_fontweight("bold"); xt[2].set_color(OURS_DARK)
+    ax.set_ylim(0.20, 0.63)
+    ax.set_xlabel("Subspace Rank", fontsize=9.0, color=BLK)
     ax.set_ylabel("Strict 3-Way H (\u2191)", fontsize=9.0, color=BLK)
     fp.clean_axes(ax, x_arrow=True, y_arrow=True)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.48, 1.08), frameon=True, facecolor=WHITE,
-              edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.40, handlelength=1.15, borderpad=0.16)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.48, 1.07), frameon=True, facecolor=WHITE,
+              edgecolor=LGRAY, fontsize=9.0, ncol=3, columnspacing=0.35, handlelength=0.95,
+              handletextpad=0.20, borderpad=0.14)
 
-    # --- Panel (b): Unsaturated Disentanglement Matrix (15 Frozen Ckpts) ---
+    # --- Panel (b): Complete 5-Column Unsaturated Disentanglement Matrix (Replaces Table VI) ---
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.set_facecolor("none")
     hs = aud["hsic_linear_and_rbf"]
@@ -1066,52 +1148,53 @@ def build_fig6() -> None:
     bg = r3a["audit_b_unsaturated_brother_geometry"]["summary"]
 
     row_lbls = ["MC", "Proto", "Raw HW", "Ours"]
-    col_lbls = ["Lin\nHSIC\u2193", "RBF\nHSIC\u2193", "Lin\nMod\u2193", "Min\nAng\u2191"]
+    col_lbls = ["Lin\nHSIC\u2193", "RBF\nHSIC\u2193", "Lin\nMod\u2193", "Min\nAng\u2191", "1-NN\nAUC\u2191"]
     vals = [
-        [hs["lin_mc"]["mean"], hs["rbf_mc"]["mean"], None, None],
-        [None, None, pr["lin_mod_zp"]["mean"] * 100.0, bg["zp"]["min_angular_margin_deg"]["mean"]],
-        [hs["lin_oh_raw"]["mean"], hs["rbf_oh_raw"]["mean"], pr["lin_mod_zh"]["mean"] * 100.0, bg["zh"]["min_angular_margin_deg"]["mean"]],
-        [hs["lin_oh_orth"]["mean"], hs["rbf_oh_orth"]["mean"], pr["lin_mod_zhp"]["mean"] * 100.0, bg["zhp"]["min_angular_margin_deg"]["mean"]],
+        [hs["lin_mc"]["mean"], hs["rbf_mc"]["mean"], None, None, None],
+        [None, None, pr["lin_mod_zp"]["mean"] * 100.0, bg["zp"]["min_angular_margin_deg"]["mean"], bg["zp"]["rogue_knn_auroc"]["mean"]],
+        [hs["lin_oh_raw"]["mean"], hs["rbf_oh_raw"]["mean"], pr["lin_mod_zh"]["mean"] * 100.0, bg["zh"]["min_angular_margin_deg"]["mean"], bg["zh"]["rogue_knn_auroc"]["mean"]],
+        [hs["lin_oh_orth"]["mean"], hs["rbf_oh_orth"]["mean"], pr["lin_mod_zhp"]["mean"] * 100.0, bg["zhp"]["min_angular_margin_deg"]["mean"], bg["zhp"]["rogue_knn_auroc"]["mean"]],
     ]
     qual = [
-        [0.10, 0.10, None, None],
-        [None, None, 0.55, 0.08],
-        [0.72, 0.68, 0.12, 0.78],
-        [0.98, 0.96, 0.94, 0.98],
+        [0.10, 0.10, None, None, None],
+        [None, None, 0.55, 0.08, 0.12],
+        [0.72, 0.68, 0.12, 0.78, 0.96],
+        [0.98, 0.96, 0.94, 0.98, 0.90],
     ]
-    n_r, n_c = 4, 4
+    n_r, n_c = 4, 5
     for ri in range(n_r):
         for ci in range(n_c):
             v = vals[ri][ci]
             q = qual[ri][ci]
             if v is None:
-                ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=PALE, ec=WHITE, lw=1.0, zorder=2))
+                ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=PALE, ec=WHITE, lw=0.9, zorder=2))
                 ax2.text(ci + 0.5, n_r - 0.5 - ri, "-", ha="center", va="center", fontsize=9.0, color=MGRAY, zorder=4)
             else:
                 fc = CMAP_HEAT(0.08 + 0.84 * q)
-                is_best = (ri == 3)
-                ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=1.0, zorder=2))
+                is_best = (ri == 3 and ci < 4) or (ri == 2 and ci == 4)
+                ax2.add_patch(Rectangle((ci, n_r - 1 - ri), 1.0, 1.0, fc=fc, ec=WHITE, lw=0.9, zorder=2))
                 if ci < 2:
                     txt = f"{v:.2f}*" if ri == 3 else f"{v:.2f}"
                 elif ci == 2:
                     txt = f"{v:.0f}%"
-                else:
+                elif ci == 3:
                     txt = f"{v:.0f}\u00b0*" if ri == 3 else f"{v:.0f}\u00b0"
+                else:
+                    txt = f"{v:.2f}"
                 tcol = WHITE if q > 0.62 else CHAR
                 ax2.text(ci + 0.5, n_r - 0.5 - ri, txt, ha="center", va="center",
                          fontsize=9.0, fontweight="bold" if is_best else "normal", color=tcol, zorder=4)
 
-    ax2.plot([0, n_c], [1.0, 1.0], color=BLK, lw=1.3, zorder=5)
-    ax2.add_patch(Rectangle((0.02, 0.02), n_c - 0.04, 0.96, fc="none", ec=OURS_C, lw=1.8, zorder=6))
+    ax2.plot([0, n_c], [1.0, 1.0], color=BLK, lw=1.30, zorder=5)
+    ax2.add_patch(Rectangle((0.03, 0.03), n_c - 0.06, 0.94, fc="none", ec=OURS_C, lw=1.80, zorder=6, clip_on=False))
     ax2.set_xlim(0, n_c); ax2.set_ylim(0, n_r)
-    ax2.set_xticks([0.5, 1.5, 2.5, 3.5])
+    ax2.set_xticks([i + 0.5 for i in range(n_c)])
     ax2.set_xticklabels(col_lbls, fontsize=9.0, color=BLK)
     ax2.xaxis.tick_top()
     ax2.tick_params(axis="x", length=0, pad=3)
     ax2.set_yticks([n_r - 0.5 - i for i in range(n_r)])
     yt2 = ax2.set_yticklabels(row_lbls, fontsize=9.0)
-    yt2[3].set_fontweight("bold")
-    yt2[3].set_color(OURS_DARK)
+    yt2[3].set_fontweight("bold"); yt2[3].set_color(OURS_DARK)
     ax2.tick_params(axis="y", length=0, pad=3)
     for sp in ax2.spines.values():
         sp.set_visible(False)
@@ -1133,27 +1216,26 @@ def build_fig6() -> None:
     ax3.plot(a_x, a_zhp, color=OURS_C, lw=1.85, ls="-", marker="o", ms=4.6, label="Ours Orth.", zorder=5)
     ax3.plot(a_x, a_zh, color=BASE_CAS, lw=1.35, ls=":", marker="s", ms=4.0, label="Raw HW", zorder=5)
 
-    ax3.set_xlabel("WL I/Q Gain Skew (dB)", fontsize=9.0, color=BLK)
+    ax3.set_xlabel("WL I/Q Skew (dB)", fontsize=9.0, color=BLK)
     ax3.set_ylabel("Cosine Drift (\u2193)", fontsize=9.0, color=BLK)
     ax3.set_ylim(0.0, 0.029)
     fp.clean_axes(ax3, x_arrow=True, y_arrow=True)
-    leg3 = ax3.legend(loc="lower center", bbox_to_anchor=(0.38, 1.08), frameon=True, facecolor=WHITE,
-                      edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.35, handlelength=1.1, borderpad=0.16)
+    leg3 = ax3.legend(loc="lower center", bbox_to_anchor=(0.38, 1.07), frameon=True, facecolor=WHITE,
+                      edgecolor=LGRAY, fontsize=9.0, ncol=2, columnspacing=0.35, handlelength=1.05, borderpad=0.14)
     for t in leg3.get_texts():
         if "Ours" in t.get_text():
-            t.set_fontweight("bold")
-            t.set_color(OURS_DARK)
+            t.set_fontweight("bold"); t.set_color(OURS_DARK)
 
-    fig.text(0.18, 0.036, "(a) Cross-Corpus Rank Regret", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.54, 0.036, "(b) Unsaturated Disentanglement", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.87, 0.036, "(c) Widely-Linear I/Q Drift", ha="center", va="center", fontsize=9.2, color=BLK)
-    save_fig(fig, "fig6_mechanism_disentangle_and_rank")
+    fig.text(0.18, 0.036, "(a) Evaluated Rank Regret", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.55, 0.036, "(b) 5-Fold Disentanglement Matrix", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.88, 0.036, "(c) Widely-Linear I/Q Drift", ha="center", va="center", fontsize=9.2, color=BLK)
+    save_fig(fig, "fig7_mechanism_and_bridge_audit")
 
 
 # =============================================================================
-# FIG. 7: Empirical 2D Decision Jointplots with Marginal KDE Distributions
+# FIG. 8: Empirical 2D Decision Jointplots with Marginal KDE Distributions
 # =============================================================================
-def build_fig7() -> None:
+def build_fig8() -> None:
     d_cssr = json.load(open(V04_DIR / "p2_e1_v04" / "p2_e1_cssr_s102.json", encoding="utf-8"))
     d_oh = json.load(open(V41_DIR / "p2_v41_pilot" / "v41_r2_orthohier_osr_s102.json", encoding="utf-8"))
 
@@ -1163,8 +1245,8 @@ def build_fig7() -> None:
     cal_cssr = d_cssr["fold_summaries"][fid]["calibration"]
     cal_oh = d_oh["fold_summaries"][fid]["calibration"]
 
-    fig = plt.figure(figsize=(W_PRINT, 2.26), facecolor=WHITE)
-    outer = fig.add_gridspec(1, 2, left=0.085, right=0.985, top=0.82, bottom=0.25, wspace=0.24)
+    fig = plt.figure(figsize=(W_PRINT, 2.38), facecolor=WHITE)
+    outer = fig.add_gridspec(1, 2, left=0.085, right=0.985, top=0.82, bottom=0.27, wspace=0.24)
     first_handles, first_labels = None, None
 
     for idx, (preds, cal) in enumerate([(p_cssr, cal_cssr), (p_oh, cal_oh)]):
@@ -1234,9 +1316,9 @@ def build_fig7() -> None:
 
     fig.legend(first_handles, first_labels, loc="upper center", bbox_to_anchor=(0.51, 0.988), frameon=True,
                facecolor=WHITE, edgecolor=LGRAY, fontsize=9.0, ncol=5, columnspacing=0.85, handletextpad=0.30, borderpad=0.22)
-    fig.text(0.28, 0.042, "(a) Baseline: Flat CSSR (Collapsed 1D)", ha="center", va="center", fontsize=9.2, color=CHAR)
-    fig.text(0.76, 0.042, "(b) OrthoHier-OSR (Ours, 2D Regions + KDE)", ha="center", va="center", fontsize=9.2, fontweight="bold", color=OURS_DARK)
-    save_fig(fig, "fig7_2d_decision_plane")
+    fig.text(0.28, 0.038, "(a) Baseline: Flat CSSR (Collapsed 1D)", ha="center", va="center", fontsize=9.2, color=CHAR)
+    fig.text(0.76, 0.038, "(b) OrthoHier-OSR (Ours, 2D Regions + KDE)", ha="center", va="center", fontsize=9.2, fontweight="bold", color=OURS_DARK)
+    save_fig(fig, "fig8_2d_decision_plane")
 
 
 if __name__ == "__main__":
@@ -1247,4 +1329,5 @@ if __name__ == "__main__":
     build_fig5()
     build_fig6()
     build_fig7()
-    print(f"[OK] Generated all 7 TIFS-compliant 1:1 print-scale figures -> {OUT_DIR}")
+    build_fig8()
+    print(f"[OK] Generated all 8 TIFS-compliant 1:1 print-scale figures -> {OUT_DIR}")
