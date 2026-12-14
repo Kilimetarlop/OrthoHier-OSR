@@ -411,11 +411,41 @@ def build_fig2() -> None:
             fc=fc, ec=ec, lw=lw, zorder=3,
         ))
 
+    def draw_layer_chain(y_mid: float, specs: list, fc: str, ec: str,
+                         x_gem: float = 0.456, w_gem: float = 0.012, h_gem: float = 0.072,
+                         r: float = 0.006, gap: float = 0.006) -> None:
+        """Draw a real sequence of stepped neural-network layer blocks ending in a GeM bar."""
+        prev_right = None
+        for x0, w, h, ch_lbl in specs:
+            if prev_right is not None:
+                ax.plot([prev_right, x0], [y_mid, y_mid], color=CHAR, lw=0.90, zorder=2)
+            # Subtle 3D layer-depth rim behind each block for crisp convolutional slab feel
+            ax.add_patch(FancyBboxPatch(
+                (x0 + 0.0022, y_mid - 0.5 * h + 0.0040), w, h,
+                boxstyle=f"round,pad=0.0,rounding_size={r}",
+                fc=WHITE, ec=ec, lw=0.55, alpha=0.55, zorder=2,
+            ))
+            ax.add_patch(FancyBboxPatch(
+                (x0, y_mid - 0.5 * h), w, h,
+                boxstyle=f"round,pad=0.0,rounding_size={r}",
+                fc=fc, ec=ec, lw=0.95, zorder=3,
+            ))
+            ax.text(x0 + 0.5 * w, y_mid, ch_lbl, ha="center", va="center",
+                    fontsize=9.0, fontweight="bold", color=ec, zorder=5)
+            prev_right = x0 + w
+        # Connect last layer cleanly into aligned Green GeM Pool bar
+        ax.plot([prev_right, x_gem], [y_mid, y_mid], color=CHAR, lw=0.90, zorder=2)
+        ax.add_patch(FancyBboxPatch(
+            (x_gem, y_mid - 0.5 * h_gem), w_gem, h_gem,
+            boxstyle="round,pad=0.0,rounding_size=0.0035",
+            fc=C_GEM_FC, ec=C_GEM_EC, lw=0.95, zorder=3,
+        ))
+
     # 4 clean balanced architectural stage headers (GN8+SiLU stated once for Stage 2)
     stages = [
-        (0.006, 0.244, "1. Input & Dual Views"),
-        (0.258, 0.592, "2. Dual Encoders (GN8+SiLU)"),
-        (0.602, 0.802, "3. Guarded Asym-MOSD"),
+        (0.006, 0.236, "1. Input & Dual Views"),
+        (0.250, 0.594, "2. Dual Encoders (GN8+SiLU)"),
+        (0.604, 0.802, "3. Guarded Asym-MOSD"),
         (0.818, 0.990, "4. Dual Heads & Router"),
     ]
     for x0, x1, lbl in stages:
@@ -425,7 +455,7 @@ def build_fig2() -> None:
     # -------------------------------------------------------------------------
     # STAGE 1: Real Recorded I/Q Burst -> Macro Protocol & Micro Hardware Views
     # -------------------------------------------------------------------------
-    ax_iq = fig.add_axes([0.012, 0.432, 0.082, 0.214])
+    ax_iq = fig.add_axes([0.010, 0.432, 0.080, 0.214])
     iq = sig["auth_iq"][:3200]
     env = np.sqrt(iq[:, 0] ** 2 + iq[:, 1] ** 2)
     t_s = np.arange(len(iq))
@@ -435,134 +465,179 @@ def build_fig2() -> None:
     ax_iq.set_xlim(0, 3200); ax_iq.set_ylim(-1.95, 2.15)
     ax_iq.set_xticks([]); ax_iq.set_yticks([])
     fp.clean_axes(ax_iq, x_arrow=True, y_arrow=True)
-    ax.text(0.053, 0.684, "Onset 512", ha="center", va="center", fontsize=9.0, color=CRIM)
-    ax.text(0.053, 0.388, "I/Q Burst", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
-    ax.text(0.053, 0.340, "16,384 pts", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.050, 0.684, "Onset 512", ha="center", va="center", fontsize=9.0, color=CRIM)
+    ax.text(0.050, 0.388, "I/Q Burst", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.050, 0.340, "16,384 pts", ha="center", va="center", fontsize=9.0, color=CHAR)
 
     # Split arrows I/Q -> Top Macro View & Bottom Micro View
-    fp.arrow(ax, [(0.096, 0.568), (0.107, 0.568), (0.107, 0.742), (0.118, 0.742)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
-    fp.arrow(ax, [(0.096, 0.506), (0.107, 0.506), (0.107, 0.336), (0.118, 0.336)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.092, 0.568), (0.102, 0.568), (0.102, 0.742), (0.112, 0.742)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
+    fp.arrow(ax, [(0.092, 0.506), (0.102, 0.506), (0.102, 0.336), (0.112, 0.336)], color=BLK, lw=1.0, head_pt=4.6, width_pt=3.2)
 
     # Top Macro View bundle
-    ax.add_patch(FancyBboxPatch((0.118, 0.602), 0.124, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
+    ax.add_patch(FancyBboxPatch((0.112, 0.602), 0.122, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_stft = fig.add_axes([0.123, 0.748, 0.054, 0.116])
+    ax_stft = fig.add_axes([0.117, 0.748, 0.053, 0.116])
     ax_stft.imshow(sig["auth_stft"], aspect="auto", origin="lower", cmap=CMAP_SLATE, interpolation="nearest")
     ax_stft.axis("off")
-    ax.add_patch(Rectangle((0.123, 0.748), 0.054, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
+    ax.add_patch(Rectangle((0.117, 0.748), 0.053, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_psd = fig.add_axes([0.184, 0.748, 0.053, 0.116])
+    ax_psd = fig.add_axes([0.177, 0.748, 0.052, 0.116])
     ax_psd.plot(sig["auth_psd_all"].mean(0), color=SLATE, lw=0.90)
     ax_psd.set_xticks([]); ax_psd.set_yticks([])
     fp.clean_axes(ax_psd, x_arrow=True, y_arrow=True)
 
-    ax.text(0.180, 0.902, "Macro View Vp", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
-    ax.text(0.180, 0.700, "STFT [1,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
-    ax.text(0.180, 0.638, "PSD+ACorr [256]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.173, 0.902, "Macro View Vp", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK)
+    ax.text(0.173, 0.700, "STFT [1,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.173, 0.638, "PSD+ACorr [256]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
     # Bottom Micro View bundle
-    ax.add_patch(FancyBboxPatch((0.118, 0.194), 0.124, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
+    ax.add_patch(FancyBboxPatch((0.112, 0.194), 0.122, 0.278, boxstyle="round,pad=0.003,rounding_size=0.008",
                                 fc=WHITE, ec=LGRAY, lw=0.85, zorder=1))
-    ax_pq = fig.add_axes([0.123, 0.340, 0.054, 0.116])
+    ax_pq = fig.add_axes([0.117, 0.340, 0.053, 0.116])
     ax_pq.imshow(sig["auth_pq_win"][0], aspect="auto", origin="lower", cmap=CMAP_GRAY_SLATE, vmin=-1, vmax=1, interpolation="nearest")
     ax_pq.axis("off")
-    ax.add_patch(Rectangle((0.123, 0.340), 0.054, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
+    ax.add_patch(Rectangle((0.117, 0.340), 0.053, 0.116, fc="none", ec=CHAR, lw=0.65, zorder=5))
 
-    ax_tr = fig.add_axes([0.184, 0.340, 0.053, 0.116])
+    ax_tr = fig.add_axes([0.177, 0.340, 0.052, 0.116])
     ax_tr.plot(sig["auth_trans_all"][:, 2, :150].mean(0), color=SLATE, lw=0.90)
     ax_tr.set_xticks([]); ax_tr.set_yticks([])
     fp.clean_axes(ax_tr, x_arrow=True, y_arrow=True)
 
-    ax.text(0.180, 0.494, "Micro View Vh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK)
-    ax.text(0.180, 0.292, "Phase Q [2,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
-    ax.text(0.180, 0.230, "Trans. [5,2048]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.173, 0.494, "Micro View Vh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK)
+    ax.text(0.173, 0.292, "Phase Q [2,96,T]", ha="center", va="center", fontsize=9.0, color=CHAR)
+    ax.text(0.173, 0.230, "Trans. [5,2048]", ha="center", va="center", fontsize=9.0, color=CHAR)
 
-    # Stage 1 -> Stage 2 arrows into standardized modular branches
-    fp.arrow(ax, [(0.242, 0.822), (0.268, 0.822)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
-    # PSD + ACorr split bus into two Amber Conv1d stacks
-    ax.plot([0.242, 0.252], [0.668, 0.668], color=BLK, lw=0.95, zorder=4)
-    ax.plot([0.252, 0.252], [0.616, 0.718], color=BLK, lw=0.95, zorder=4)
-    fp.arrow(ax, [(0.252, 0.718), (0.268, 0.718)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
-    fp.arrow(ax, [(0.252, 0.616), (0.268, 0.616)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
-    # Hardware 2D & 1D inputs
-    fp.arrow(ax, [(0.242, 0.402), (0.268, 0.402)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
-    fp.arrow(ax, [(0.242, 0.248), (0.268, 0.248)], color=BLK, lw=0.95, head_pt=4.4, width_pt=3.0)
+    # Stage 1 -> Stage 2 arrows into real multi-layer branches
+    fp.arrow(ax, [(0.234, 0.822), (0.258, 0.822)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
+    ax.plot([0.234, 0.243], [0.666, 0.666], color=BLK, lw=0.95, zorder=4)
+    ax.plot([0.243, 0.243], [0.614, 0.717], color=BLK, lw=0.95, zorder=4)
+    fp.arrow(ax, [(0.243, 0.717), (0.258, 0.717)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
+    fp.arrow(ax, [(0.243, 0.614), (0.258, 0.614)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
+    fp.arrow(ax, [(0.234, 0.402), (0.254, 0.402)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
+    fp.arrow(ax, [(0.234, 0.252), (0.258, 0.252)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
 
     # -------------------------------------------------------------------------
-    # STAGE 2: Standardized Color-Coded Modular Blocks (Parameters Only!)
+    # STAGE 2: Real Stepped Multi-Layer Architecture Blocks (Exact Channels!)
     # -------------------------------------------------------------------------
     # --- Top Container: Protocol Encoder E_p ---
-    ax.add_patch(FancyBboxPatch((0.260, 0.568), 0.332, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
+    ax.add_patch(FancyBboxPatch((0.250, 0.568), 0.344, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
                                 fc="#F8FAFC", ec="#B8C4D4", lw=0.95, zorder=1))
-    ax.text(0.426, 0.892, "Protocol Encoder Ep", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    ax.text(0.422, 0.892, "Protocol Encoder Ep", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
 
-    # Branch 1: STFT 2D -> Blue Res2d stack + Green GeM bar
-    draw_mod_block(0.268, 0.788, 0.168, 0.068, C_RES_FC, C_RES_EC, stacked=True)
-    ax.text(0.352, 0.822, "32\u219264\u2192128\u2192224", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
-    ax.plot([0.439, 0.450], [0.822, 0.822], color=CHAR, lw=0.95, zorder=4)
-    draw_mod_block(0.450, 0.788, 0.015, 0.068, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
+    # Branch 1 (STFT 2D): 4 stepped Blue Res2d layers (32 -> 64 -> 128 -> 224) + GeM
+    draw_layer_chain(
+        0.822,
+        [
+            (0.258, 0.036, 0.056, "32"),
+            (0.302, 0.036, 0.062, "64"),
+            (0.346, 0.044, 0.068, "128"),
+            (0.398, 0.044, 0.074, "224"),
+        ],
+        C_RES_FC, C_RES_EC, x_gem=0.456, w_gem=0.012, h_gem=0.074,
+    )
 
-    # Branch 2: PSD 1D -> Amber Conv1d stack + Green GeM bar
-    draw_mod_block(0.268, 0.686, 0.168, 0.062, C_C1D_FC, C_C1D_EC, stacked=True)
-    ax.text(0.352, 0.717, "4\u00d7, k9\u20135 \u2192 128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
-    ax.plot([0.439, 0.450], [0.717, 0.717], color=CHAR, lw=0.95, zorder=4)
-    draw_mod_block(0.450, 0.686, 0.015, 0.062, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
+    # Branch 2 (PSD 1D): 4 stepped Amber Conv1d layers (32 -> 64 -> 128 -> 128) + GeM
+    draw_layer_chain(
+        0.717,
+        [
+            (0.258, 0.036, 0.052, "32"),
+            (0.302, 0.036, 0.058, "64"),
+            (0.346, 0.044, 0.064, "128"),
+            (0.398, 0.044, 0.064, "128"),
+        ],
+        C_C1D_FC, C_C1D_EC, x_gem=0.456, w_gem=0.012, h_gem=0.064,
+    )
 
-    # Branch 3: ACorr 1D -> Amber Conv1d stack + Green GeM bar
-    draw_mod_block(0.268, 0.584, 0.168, 0.062, C_C1D_FC, C_C1D_EC, stacked=True)
-    ax.text(0.352, 0.615, "3\u00d7, k7\u20133 \u2192 64", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
-    ax.plot([0.439, 0.450], [0.615, 0.615], color=CHAR, lw=0.95, zorder=4)
-    draw_mod_block(0.450, 0.584, 0.015, 0.062, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
+    # Branch 3 (ACorr 1D): 3 stepped Amber Conv1d layers (32 -> 64 -> 64) + GeM
+    draw_layer_chain(
+        0.614,
+        [
+            (0.258, 0.036, 0.052, "32"),
+            (0.302, 0.036, 0.058, "64"),
+            (0.346, 0.044, 0.058, "64"),
+        ],
+        C_C1D_FC, C_C1D_EC, x_gem=0.456, w_gem=0.012, h_gem=0.058,
+    )
 
-    # Merge collector bus (Ep) -> straight center flow into Purple MLP-LN block
-    for y_b in (0.822, 0.717, 0.615):
-        ax.plot([0.465, 0.480], [y_b, y_b], color=BLK, lw=0.90, zorder=4)
-    ax.plot([0.480, 0.480], [0.615, 0.822], color=BLK, lw=0.90, zorder=4)
-    fp.arrow(ax, [(0.480, 0.717), (0.511, 0.717)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
+    # Merge collector bus (Ep, 416) -> 2-layer Purple FC-LN stack (256 -> 128)
+    for y_b in (0.822, 0.717, 0.614):
+        ax.plot([0.468, 0.484], [y_b, y_b], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.484, 0.484], [0.614, 0.822], color=BLK, lw=0.90, zorder=4)
+    fp.arrow(ax, [(0.484, 0.717), (0.514, 0.717)], color=BLK, lw=0.95, head_pt=4.2, width_pt=2.8)
 
-    draw_mod_block(0.511, 0.623, 0.073, 0.188, C_MLP_FC, C_MLP_EC, stacked=False, r=0.008)
-    ax.text(0.5475, 0.769, "416", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.5475, 0.717, "\u2192 128", ha="center", va="center", fontsize=9.0, color=C_MLP_EC, zorder=5)
-    ax.text(0.5475, 0.663, "zp (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
+    # Ep 2-layer Purple FC-LN stack inside subtle frame
+    ax.add_patch(FancyBboxPatch((0.514, 0.606), 0.072, 0.222, boxstyle="round,pad=0.0,rounding_size=0.008",
+                                fc="#F6F3FB", ec=C_MLP_EC, lw=0.80, ls="--", zorder=2))
+    draw_mod_block(0.522, 0.752, 0.056, 0.062, C_MLP_FC, C_MLP_EC, stacked=False, r=0.005)
+    ax.text(0.550, 0.783, "256", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_MLP_EC, zorder=5)
+    fp.arrow(ax, [(0.550, 0.752), (0.550, 0.724)], color=C_MLP_EC, lw=0.90, head_pt=3.6, width_pt=2.4)
+    draw_mod_block(0.522, 0.662, 0.056, 0.062, C_MLP_FC, C_MLP_EC, stacked=False, r=0.005)
+    ax.text(0.550, 0.693, "128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_MLP_EC, zorder=5)
+    ax.text(0.550, 0.630, "zp (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=BLK, zorder=5)
 
     # --- Bottom Container: Hardware Encoder E_h ---
-    ax.add_patch(FancyBboxPatch((0.260, 0.172), 0.332, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
+    ax.add_patch(FancyBboxPatch((0.250, 0.172), 0.344, 0.344, boxstyle="round,pad=0.004,rounding_size=0.010",
                                 fc="#F3F7FC", ec=OURS_C, lw=1.00, zorder=1))
-    ax.text(0.426, 0.496, "Hardware Encoder Eh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    ax.text(0.422, 0.496, "Hardware Encoder Eh", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
 
-    # Branch 1: Phase Q 2D -> Teal Dil.(1,2) Stem + Blue Res2d stack + Green GeM bar
-    draw_mod_block(0.268, 0.352, 0.036, 0.098, C_DIL_FC, C_DIL_EC, stacked=False, r=0.006)
-    ax.text(0.286, 0.401, "64", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_DIL_EC, zorder=5)
-    ax.plot([0.304, 0.312], [0.401, 0.401], color=CHAR, lw=0.95, zorder=4)
+    # Branch 1 (Phase Q 2D): Parallel dual-dilation Teal stem (d=1 || d=2 -> 64) + 4 stepped Blue Res2d layers (64->128->192->256) + GeM
+    # Parallel top (d=1) & bottom (d=2) Teal stem slabs
+    ax.plot([0.254, 0.254], [0.377, 0.427], color=CHAR, lw=0.85, zorder=2)
+    ax.plot([0.254, 0.258], [0.427, 0.427], color=CHAR, lw=0.85, zorder=2)
+    ax.plot([0.254, 0.258], [0.377, 0.377], color=CHAR, lw=0.85, zorder=2)
+    ax.add_patch(FancyBboxPatch((0.258, 0.408), 0.015, 0.038, boxstyle="round,pad=0.0,rounding_size=0.0035",
+                                fc=C_DIL_FC, ec=C_DIL_EC, lw=0.95, zorder=3))
+    ax.add_patch(FancyBboxPatch((0.258, 0.358), 0.015, 0.038, boxstyle="round,pad=0.0,rounding_size=0.0035",
+                                fc=C_DIL_FC, ec=C_DIL_EC, lw=0.95, zorder=3))
+    ax.plot([0.273, 0.277], [0.427, 0.427], color=CHAR, lw=0.85, zorder=2)
+    ax.plot([0.273, 0.277], [0.377, 0.377], color=CHAR, lw=0.85, zorder=2)
+    ax.plot([0.277, 0.277], [0.377, 0.427], color=CHAR, lw=0.85, zorder=2)
+    ax.plot([0.277, 0.283], [0.402, 0.402], color=CHAR, lw=0.90, zorder=2)
 
-    draw_mod_block(0.312, 0.352, 0.124, 0.098, C_RES_FC, C_RES_EC, stacked=True)
-    ax.text(0.374, 0.422, "64\u2192128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
-    ax.text(0.374, 0.378, "\u2192192\u2192256", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_RES_EC, zorder=5)
-    ax.plot([0.439, 0.450], [0.401, 0.401], color=CHAR, lw=0.95, zorder=4)
-    draw_mod_block(0.450, 0.352, 0.015, 0.098, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
+    draw_layer_chain(
+        0.402,
+        [
+            (0.283, 0.031, 0.058, "64"),
+            (0.319, 0.038, 0.066, "128"),
+            (0.362, 0.038, 0.074, "192"),
+            (0.405, 0.039, 0.082, "256"),
+        ],
+        C_RES_FC, C_RES_EC, x_gem=0.456, w_gem=0.012, h_gem=0.082,
+    )
 
-    # Branch 2: Transient 1D -> Amber Conv1d stack + Green GeM bar
-    draw_mod_block(0.268, 0.208, 0.168, 0.078, C_C1D_FC, C_C1D_EC, stacked=True)
-    ax.text(0.352, 0.247, "5\u00d7, k7\u20135 \u2192 128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_C1D_EC, zorder=5)
-    ax.plot([0.439, 0.450], [0.247, 0.247], color=CHAR, lw=0.95, zorder=4)
-    draw_mod_block(0.450, 0.208, 0.015, 0.078, C_GEM_FC, C_GEM_EC, stacked=False, r=0.004)
+    # Branch 2 (Transient 1D): 5 stepped Amber Conv1d layers (32 -> 64 -> 128 -> 128 -> 128) + GeM
+    draw_layer_chain(
+        0.252,
+        [
+            (0.258, 0.029, 0.052, "32"),
+            (0.291, 0.029, 0.058, "64"),
+            (0.324, 0.038, 0.064, "128"),
+            (0.366, 0.038, 0.064, "128"),
+            (0.408, 0.038, 0.064, "128"),
+        ],
+        C_C1D_FC, C_C1D_EC, x_gem=0.456, w_gem=0.012, h_gem=0.064,
+    )
 
-    # Merge collector bus (Eh) -> Coral sigma-Gate circle -> visible shaft -> Purple MLP-LN block
-    ax.plot([0.465, 0.480], [0.401, 0.401], color=BLK, lw=0.90, zorder=4)
-    ax.plot([0.465, 0.480], [0.247, 0.247], color=BLK, lw=0.90, zorder=4)
-    ax.plot([0.480, 0.480], [0.247, 0.401], color=BLK, lw=0.90, zorder=4)
-    # Circular Coral sigma-Gate badge at exact merge center
-    gx, gy = 0.480, 0.334
-    rx_g = 0.0130
+    # Merge collector bus (Eh, 384) -> Coral sigma-Gate circle -> 2-layer Purple FC-LN stack (256 -> 128)
+    ax.plot([0.468, 0.483], [0.402, 0.402], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.468, 0.483], [0.252, 0.252], color=BLK, lw=0.90, zorder=4)
+    ax.plot([0.483, 0.483], [0.252, 0.402], color=BLK, lw=0.90, zorder=4)
+    gx, gy = 0.483, 0.334
+    rx_g = 0.0125
     ax.add_patch(Ellipse((gx, gy), width=2 * rx_g, height=2 * rx_g * (W_PRINT / H_IN),
                          fc=C_GAT_FC, ec=C_GAT_EC, lw=1.05, zorder=5))
     ax.text(gx, gy, "\u03c3", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_GAT_EC, zorder=6)
-    fp.arrow(ax, [(gx + rx_g, gy), (0.511, gy)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
+    fp.arrow(ax, [(gx + rx_g, gy), (0.514, gy)], color=BLK, lw=0.95, head_pt=4.0, width_pt=2.6)
 
-    draw_mod_block(0.511, 0.240, 0.073, 0.188, C_MLP_FC, C_MLP_EC, stacked=False, r=0.008)
-    ax.text(0.5475, 0.386, "384", ha="center", va="center", fontsize=9.0, color=CHAR, zorder=5)
-    ax.text(0.5475, 0.334, "\u2192 128", ha="center", va="center", fontsize=9.0, color=C_MLP_EC, zorder=5)
-    ax.text(0.5475, 0.280, "zh (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
+    # Eh 2-layer Purple FC-LN stack inside subtle frame
+    ax.add_patch(FancyBboxPatch((0.514, 0.222), 0.072, 0.222, boxstyle="round,pad=0.0,rounding_size=0.008",
+                                fc="#F6F3FB", ec=C_MLP_EC, lw=0.80, ls="--", zorder=2))
+    draw_mod_block(0.522, 0.368, 0.056, 0.062, C_MLP_FC, C_MLP_EC, stacked=False, r=0.005)
+    ax.text(0.550, 0.399, "256", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_MLP_EC, zorder=5)
+    fp.arrow(ax, [(0.550, 0.368), (0.550, 0.340)], color=C_MLP_EC, lw=0.90, head_pt=3.6, width_pt=2.4)
+    draw_mod_block(0.522, 0.278, 0.056, 0.062, C_MLP_FC, C_MLP_EC, stacked=False, r=0.005)
+    ax.text(0.550, 0.309, "128", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_MLP_EC, zorder=5)
+    ax.text(0.550, 0.246, "zh (L2)", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
 
     # -------------------------------------------------------------------------
     # STAGE 3: Guarded Asym-MOSD — Stiefel Basis U, Bridge B, and N_m=1 Mask Gate
@@ -581,7 +656,7 @@ def build_fig2() -> None:
     ax.plot([ox, 0.730], [0.470, 0.470], color=MGRAY, lw=0.75, ls="--", zorder=4)
     ax.plot([ox, ox + 0.011, ox + 0.011], [oy + 0.022, oy + 0.022, oy], color=OURS_C, lw=0.80, zorder=4)
 
-    fp.arrow(ax, [(0.584, 0.334), (0.662, 0.334)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
+    fp.arrow(ax, [(0.586, 0.334), (0.662, 0.334)], color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
     draw_vec_bar(ax, 0.784, 0.448, 0.013, 0.118, n_cells=6, fc=OURS_C, ec=BLK, lw=0.85, zorder=5)
     fp.arrow(ax, [(ox, 0.486), (0.760, 0.486), (0.760, 0.448), (0.784, 0.448)], color=OURS_C, lw=1.05, head_pt=4.4, width_pt=3.0)
     fp.arrow(ax, [(0.636, 0.358), (0.636, 0.684)], color=OURS_C, lw=1.10, head_pt=4.8, width_pt=3.4)
@@ -602,7 +677,7 @@ def build_fig2() -> None:
     ax.text(cx_cos, cy_cos, "cos", ha="center", va="center", fontsize=9.0, fontweight="bold", color=OURS_DARK, zorder=5)
     ax.text(0.728, 0.634, "Bridge Score sbr", ha="center", va="center", fontsize=9.0, color=OURS_DARK, zorder=5)
 
-    fp.arrow(ax, [(0.584, 0.717), (0.598, 0.717), (0.598, 0.878), (0.818, 0.878), (0.818, 0.816), (0.832, 0.816)],
+    fp.arrow(ax, [(0.586, 0.717), (0.598, 0.717), (0.598, 0.878), (0.818, 0.878), (0.818, 0.816), (0.832, 0.816)],
              color=BLK, lw=1.05, head_pt=4.8, width_pt=3.4)
     ax.text(0.708, 0.906, "Protocol Emb. zp (128, sg)", ha="center", va="center", fontsize=9.0, color=BLK)
     fp.arrow(ax, [(0.758, 0.878), (0.758, 0.800)], color=CRIM, lw=1.05, ls="--", head_pt=4.6, width_pt=3.2)
@@ -649,12 +724,12 @@ def build_fig2() -> None:
     y_r1 = 0.105
     sw_w, sw_h = 0.020, 0.036
     block_key = [
-        (0.032, C_RES_FC, C_RES_EC, "rect", "Res2d (3\u00d73)"),
-        (0.188, C_C1D_FC, C_C1D_EC, "rect", "Conv1d (s=2)"),
-        (0.356, C_DIL_FC, C_DIL_EC, "rect", "Dil. (1,2)"),
-        (0.492, C_GEM_FC, C_GEM_EC, "bar",  "GeM Pool"),
-        (0.626, C_MLP_FC, C_MLP_EC, "rect", "MLP-LN (256\u2192128)"),
-        (0.860, C_GAT_FC, C_GAT_EC, "circ", "\u03c3-Gate"),
+        (0.056, C_RES_FC, C_RES_EC, "rect", "Res2d (3\u00d73)"),
+        (0.228, C_C1D_FC, C_C1D_EC, "rect", "Conv1d (s=2)"),
+        (0.412, C_DIL_FC, C_DIL_EC, "dual", "Dil. (1,2)"),
+        (0.562, C_GEM_FC, C_GEM_EC, "bar",  "GeM Pool"),
+        (0.716, C_MLP_FC, C_MLP_EC, "rect", "FC-LN"),
+        (0.856, C_GAT_FC, C_GAT_EC, "circ", "\u03c3-Gate"),
     ]
     for bx, bfc, bec, kind, blbl in block_key:
         if kind == "rect":
@@ -662,6 +737,14 @@ def build_fig2() -> None:
                                         boxstyle="round,pad=0.0,rounding_size=0.004",
                                         fc=bfc, ec=bec, lw=0.90, zorder=3))
             tx = bx + sw_w + 0.008
+        elif kind == "dual":
+            ax.add_patch(FancyBboxPatch((bx + 0.002, y_r1 + 0.003), 0.015, 0.017,
+                                        boxstyle="round,pad=0.0,rounding_size=0.003",
+                                        fc=bfc, ec=bec, lw=0.90, zorder=3))
+            ax.add_patch(FancyBboxPatch((bx + 0.002, y_r1 - 0.020), 0.015, 0.017,
+                                        boxstyle="round,pad=0.0,rounding_size=0.003",
+                                        fc=bfc, ec=bec, lw=0.90, zorder=3))
+            tx = bx + 0.019 + 0.008
         elif kind == "bar":
             ax.add_patch(FancyBboxPatch((bx + 0.004, y_r1 - 0.5 * sw_h), 0.011, sw_h,
                                         boxstyle="round,pad=0.0,rounding_size=0.003",
