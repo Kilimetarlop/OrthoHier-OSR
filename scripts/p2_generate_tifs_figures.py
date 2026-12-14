@@ -1062,23 +1062,26 @@ def build_fig4() -> None:
 
 
 # =============================================================================
-# FIG. 5: Frozen Extrapolation Plate — ECDF + Rank Bump + Boxplot (Unique #4/#5/#6)
+# FIG. 5: Frozen Extrapolation Plate — ECDF + Exact Forest Intervals + Boxplot
 # =============================================================================
 def build_fig5() -> None:
     cr = dict(json.load(open(TABLES / "p2_cross_ds4_tampere_airid_v41_15v15.json", encoding="utf-8"))["methods"])
     cr["mc_late_fusion"] = json.load(open(TABLES / "p2_v43_mclf_cross_eval.json", encoding="utf-8"))["methods"]["mc_late_fusion"]
 
     fig = plt.figure(figsize=(W_PRINT, 2.58), facecolor=WHITE)
-    gs = fig.add_gridspec(1, 3, width_ratios=[0.96, 1.54, 0.92], left=0.068, right=0.988, top=0.77, bottom=0.27, wspace=0.33)
+    outer = fig.add_gridspec(1, 3, width_ratios=[0.96, 1.72, 0.92], left=0.066, right=0.988, top=0.76, bottom=0.25, wspace=0.27)
+    gs_mid = outer[0, 1].subgridspec(1, 2, width_ratios=[1.0, 1.05], wspace=0.14)
 
     m5 = ["ge_osr", "energy", "naive_cascade_plus", "mc_late_fusion", "orthohier_osr"]
     m_lbls = ["GE-OSR", "Energy", "MC", "MCLF", "Ours"]
+    m_short = ["GE", "Eng", "MC", "LF", "Ours"]
     m_cols = ["#8CA3B0", BASE_FLAT, BASE_CAS, ABL_AMB, OURS_C]
     m_ls = [":", "--", "-.", "-", "-"]
     m_lw = [1.15, 1.20, 1.35, 1.45, 2.25]
+    m_mk = ["o", "v", "s", "D", "*"]
 
     # --- Panel (a): Step ECDF Curves on R2-to-R1 15 Frozen Checkpoints (Unique Type #4) ---
-    ax1 = fig.add_subplot(gs[0, 0])
+    ax1 = fig.add_subplot(outer[0, 0])
     ax1.set_xlim(0.46, 1.03); ax1.set_ylim(0.0, 1.08)
     for idx_m, m in enumerate(m5):
         vs = np.sort([float(r["auroc_knownmod_vs_ext"]) for r in cr[m]["p2_e3_r2_to_r1_unique3"]["per_ckpt"]])
@@ -1101,76 +1104,93 @@ def build_fig5() -> None:
     ax1.set_xlabel("R2-to-R1 AUROC (\u2191)", fontsize=9.0, color=BLK)
     ax1.set_ylabel("Empirical CDF", fontsize=9.0, color=BLK)
     fp.clean_axes(ax1, x_arrow=True, y_arrow=True)
-    first_h, first_l = ax1.get_legend_handles_labels()
 
-    # --- Panel (b): Multi-Task Rank Bump Chart across 6 Frozen Extrapolation Metrics (Unique Type #5) ---
-    ax2 = fig.add_subplot(gs[0, 1])
-    ax2.set_facecolor(WHITE)
-    bump_tasks = [
-        ("DF\nXMod\u2193", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"], False, "0.98%", "2.61%"),
-        ("DF\nRog\u2191", lambda m: cr[m]["p2_e2_ds4"]["pooled_metrics"]["rogue_unit_auroc"], True, "0.840", "0.836"),
-        ("R1\nKM\u2191", lambda m: cr[m]["p2_e3_r2_to_r1_unique3"]["auroc_knownmod_vs_ext"]["mean"], True, "0.812", "0.792"),
-        ("All\nPen\u2193", lambda m: cr[m]["p2_e5_tampere_all"]["auth_penetration_rate"]["mean"], False, "4.6%", "5.3%"),
-        ("NDJ\nKM\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["auroc_knownmod_vs_ext"]["mean"], True, "0.865", "0.835"),
-        ("NDJ\nT95\u2191", lambda m: cr[m]["p2_e5_tampere_nondji"]["tur95_knownmod_vs_ext"]["mean"], True, "53.3%", "44.4%"),
-    ]
-    n_t = len(bump_tasks)
-    ranks_by_m = {m: [] for m in m5}
-    for _, fn, hi, _, _ in bump_tasks:
-        vals = [(m, float(fn(m))) for m in m5]
-        order = sorted(vals, key=lambda kv: (-kv[1] if hi else kv[1], m5.index(kv[0])))
-        for r_idx, (m_key, _) in enumerate(order):
-            ranks_by_m[m_key].append(r_idx + 1)
+    # --- Panel (b): Exact-Value Dual Forest / Point-Interval Comparison (Unique Type #5) ---
+    # Every single plotted method carries its exact value & proportional ±1 SE interval (zero unlabeled dots!)
+    ax2a = fig.add_subplot(gs_mid[0, 0])
+    ax2b = fig.add_subplot(gs_mid[0, 1])
+    y_rows = np.arange(len(m5), dtype=float)  # 0=GE, 1=Eng, 2=MC, 3=LF, 4=Ours (top)
 
-    ax2.axhspan(0.55, 1.45, facecolor=OURS_TINT, edgecolor="none", alpha=0.58, zorder=0)
-    for ti in range(n_t):
-        ax2.plot([ti, ti], [0.70, 5.30], color="#E5E9F0", lw=0.85, zorder=1)
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=2.4, foreground=WHITE)]
 
-    # Smooth cubic spline ribbons between integer rank nodes
-    def _smooth_bump(xs_in, ys_in, n_sub=24):
-        xs_out, ys_out = [], []
-        for i in range(len(xs_in) - 1):
-            t = np.linspace(0.0, 1.0, n_sub, endpoint=(i == len(xs_in) - 2))
-            s = 3.0 * t**2 - 2.0 * t**3
-            xs_out.append(xs_in[i] + (xs_in[i + 1] - xs_in[i]) * t)
-            ys_out.append(ys_in[i] + (ys_in[i + 1] - ys_in[i]) * s)
-        return np.concatenate(xs_out), np.concatenate(ys_out)
+    # Sub-panel (b1): Dual-Frequency Cross-Model Error (% ↓, mean ± bootstrap SE)
+    df_pts = [100.0 * float(cr[m]["p2_e2_ds4"]["pooled_metrics"]["cross_model_err_rate"]) for m in m5]
+    df_ses = [100.0 * float(cr[m]["p2_e2_ds4"]["bootstrap_95ci"]["cross_model_err_rate"]["std"]) for m in m5]
+    ax2a.axhspan(3.52, 4.48, facecolor=OURS_TINT, edgecolor="none", alpha=0.68, zorder=0)
+    for y_r in (0, 2):
+        ax2a.axhspan(y_r - 0.48, y_r + 0.48, facecolor="#FAFBFD", edgecolor="none", zorder=0)
+    ax2a.axvline(df_pts[4], ymin=0.04, ymax=0.95, color=OURS_C, lw=0.95, ls=":", alpha=0.80, zorder=1)
+    for xg in (3, 6, 9):
+        ax2a.axvline(xg, ymin=0.04, ymax=0.95, color="#EDF1F7", lw=0.65, ls="--", zorder=0)
 
-    x_nodes = np.arange(n_t, dtype=float)
-    for idx_m, m in enumerate(m5):
-        y_nodes = np.array(ranks_by_m[m], dtype=float)
-        sx, sy = _smooth_bump(x_nodes, y_nodes)
+    for idx_m in range(len(m5)):
+        pt, se = df_pts[idx_m], df_ses[idx_m]
+        lo_err = min(pt, se)
+        hi_err = se
         is_ours = (idx_m == 4)
-        ax2.plot(sx, sy, color=m_cols[idx_m], ls="-" if is_ours else m_ls[idx_m],
-                 lw=2.55 if is_ours else 1.25, alpha=1.0 if is_ours else 0.78, zorder=6 if is_ours else 3)
+        col = m_cols[idx_m]
+        ax2a.errorbar(
+            pt, y_rows[idx_m], xerr=[[lo_err], [hi_err]], fmt="none",
+            ecolor=col, elinewidth=1.80 if is_ours else 1.15, capsize=2.8, capthick=1.15, zorder=4,
+        )
         if is_ours:
-            ax2.scatter(x_nodes, y_nodes, s=110, color=OURS_C, ec=BLK, lw=0.65, marker="*", zorder=8)
+            ax2a.scatter([pt], [y_rows[idx_m]], s=115, color=OURS_C, ec=BLK, lw=0.65, marker="*", zorder=6)
         else:
-            ax2.scatter(x_nodes, y_nodes, s=22, fc=WHITE, ec=m_cols[idx_m], lw=1.05, marker="o", zorder=5)
+            ax2a.scatter([pt], [y_rows[idx_m]], s=28, fc=WHITE, ec=col, lw=1.15, marker=m_mk[idx_m], zorder=5)
+        ax2a.text(pt + hi_err + 0.42, y_rows[idx_m], f"{pt:.2f}%", ha="left", va="center",
+                  fontsize=9.0, fontweight="bold" if is_ours else "normal",
+                  color=OURS_DARK if is_ours else (ABL_AMB if idx_m == 3 else CHAR),
+                  path_effects=halo, zorder=7)
 
-    # Top #1 rail winning values AND runner-up #2 values cleanly readable!
-    for ti, (_, _, _, win_txt, sec_txt) in enumerate(bump_tasks):
-        col_t = ABL_AMB if ti == 4 else OURS_DARK
-        ax2.text(ti, 0.36, win_txt, ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=col_t, zorder=9)
-        ax2.text(ti, 5.55, sec_txt, ha="center", va="top", fontsize=9.0,
-                 fontweight="bold" if ti == 4 else "normal",
-                 color=OURS_DARK if ti == 4 else CHAR, zorder=9)
-    ax2.text(-0.56, 5.55, "#2:", ha="right", va="top", fontsize=9.0, color=CHAR)
+    ax2a.set_xlim(-0.4, 13.6); ax2a.set_ylim(-0.55, 4.65)
+    ax2a.set_xticks([0, 3, 6, 9])
+    ax2a.set_yticks(y_rows)
+    yt2a = ax2a.set_yticklabels(m_short, fontsize=9.0, color=CHAR)
+    yt2a[4].set_fontweight("bold"); yt2a[4].set_color(OURS_DARK)
+    ax2a.tick_params(axis="y", length=0, pad=3)
+    ax2a.set_xlabel("DF XModErr (% \u2193)", fontsize=9.0, color=BLK)
+    fp.clean_axes(ax2a, x_arrow=True, y_arrow=False)
+    ax2a.spines["left"].set_visible(False)
 
-    ax2.set_xlim(-0.42, n_t - 0.58)
-    ax2.set_ylim(6.15, 0.15)  # Rank 1 at top, Rank 5 + #2 value row at bottom
-    ax2.set_xticks(x_nodes)
-    ax2.set_xticklabels([t[0] for t in bump_tasks], fontsize=9.0, color=BLK)
-    ax2.set_yticks([1, 2, 3, 4, 5])
-    yt2 = ax2.set_yticklabels(["#1", "#2", "#3", "#4", "#5"], fontsize=9.0, color=CHAR)
-    yt2[0].set_fontweight("bold"); yt2[0].set_color(OURS_DARK)
-    ax2.tick_params(axis="x", length=0, pad=3)
-    ax2.tick_params(axis="y", length=0, pad=3)
-    for sp in ax2.spines.values():
-        sp.set_visible(False)
+    # Sub-panel (b2): Non-DJI Tampere TUR@95% (% ↑, 15-ckpt mean ± 1 SE)
+    t95_pts = [100.0 * float(cr[m]["p2_e5_tampere_nondji"]["tur95_knownmod_vs_ext"]["mean"]) for m in m5]
+    t95_ses = [100.0 * float(cr[m]["p2_e5_tampere_nondji"]["tur95_knownmod_vs_ext"]["std"]) / np.sqrt(15.0) for m in m5]
+    ax2b.axhspan(3.52, 4.48, facecolor=OURS_TINT, edgecolor="none", alpha=0.68, zorder=0)
+    for y_r in (0, 2):
+        ax2b.axhspan(y_r - 0.48, y_r + 0.48, facecolor="#FAFBFD", edgecolor="none", zorder=0)
+    ax2b.axvline(t95_pts[4], ymin=0.04, ymax=0.95, color=OURS_C, lw=0.95, ls=":", alpha=0.80, zorder=1)
+    for xg in (20, 40, 60):
+        ax2b.axvline(xg, ymin=0.04, ymax=0.95, color="#EDF1F7", lw=0.65, ls="--", zorder=0)
+
+    for idx_m in range(len(m5)):
+        pt, se = t95_pts[idx_m], t95_ses[idx_m]
+        is_ours = (idx_m == 4)
+        col = m_cols[idx_m]
+        ax2b.errorbar(
+            pt, y_rows[idx_m], xerr=se, fmt="none",
+            ecolor=col, elinewidth=1.80 if is_ours else 1.15, capsize=2.8, capthick=1.15, zorder=4,
+        )
+        if is_ours:
+            ax2b.scatter([pt], [y_rows[idx_m]], s=115, color=OURS_C, ec=BLK, lw=0.65, marker="*", zorder=6)
+        else:
+            ax2b.scatter([pt], [y_rows[idx_m]], s=28, fc=WHITE, ec=col, lw=1.15, marker=m_mk[idx_m], zorder=5)
+        ax2b.text(pt + se + 2.2, y_rows[idx_m], f"{pt:.1f}%", ha="left", va="center",
+                  fontsize=9.0, fontweight="bold" if is_ours else "normal",
+                  color=OURS_DARK if is_ours else (ABL_AMB if idx_m == 3 else CHAR),
+                  path_effects=halo, zorder=7)
+
+    ax2b.set_xlim(15, 86); ax2b.set_ylim(-0.55, 4.65)
+    ax2b.set_xticks([20, 40, 60])
+    ax2b.set_yticks(y_rows)
+    ax2b.set_yticklabels([])
+    ax2b.tick_params(axis="y", length=0)
+    ax2b.set_xlabel("Non-DJI TUR@95 (% \u2191)", fontsize=9.0, color=BLK)
+    fp.clean_axes(ax2b, x_arrow=True, y_arrow=False)
+    ax2b.spines["left"].set_visible(False)
 
     # --- Panel (c): 15-Checkpoint Boxplot + Jitter Swarm on Non-DJI Tampere (Unique Type #6) ---
-    ax3 = fig.add_subplot(gs[0, 2])
+    ax3 = fig.add_subplot(outer[0, 2])
     ax3.set_xlim(-0.55, 4.65); ax3.set_ylim(0.50, 1.15)
     ax3.grid(True, axis="y", color="#EDF1F7", lw=0.65, ls="--", zorder=0)
     dists = [
@@ -1209,14 +1229,22 @@ def build_fig5() -> None:
                  color=OURS_DARK if i == 4 else (ABL_AMB if i == 3 else CHAR), zorder=7)
 
     ax3.set_xticks(pos)
-    xt3 = ax3.set_xticklabels(["GE", "Eng", "MC", "LF", "Ours"], fontsize=9.0)
+    xt3 = ax3.set_xticklabels(m_short, fontsize=9.0)
     xt3[4].set_fontweight("bold"); xt3[4].set_color(OURS_DARK)
     ax3.tick_params(axis="x", pad=5)
     ax3.set_ylabel("Non-DJI AUROC (\u2191)", fontsize=9.0, color=BLK)
     ax3.set_xlabel("15 Frozen Ckpts", fontsize=9.0, color=BLK)
     fp.clean_axes(ax3, x_arrow=True, y_arrow=True)
 
-    leg5 = fig.legend(first_h, first_l, loc="upper center", bbox_to_anchor=(0.52, 0.985),
+    # Unified top legend showing matching line styles + markers across all 3 panels
+    leg_handles = [
+        Line2D([0], [0], color=m_cols[i], ls=m_ls[i], lw=m_lw[i], marker=m_mk[i],
+               ms=8.5 if i == 4 else 5.0,
+               mfc=OURS_C if i == 4 else WHITE,
+               mec=BLK if i == 4 else m_cols[i], mew=0.65 if i == 4 else 1.05, label=m_lbls[i])
+        for i in range(len(m5))
+    ]
+    leg5 = fig.legend(handles=leg_handles, loc="upper center", bbox_to_anchor=(0.52, 0.985),
                       frameon=True, facecolor=WHITE, edgecolor=LGRAY, fontsize=9.0, ncol=5,
                       columnspacing=0.90, handlelength=1.55, handletextpad=0.28, borderpad=0.20)
     for t in leg5.get_texts():
@@ -1224,7 +1252,7 @@ def build_fig5() -> None:
             t.set_fontweight("bold"); t.set_color(OURS_DARK)
 
     fig.text(0.18, 0.038, "(a) R2-to-R1 Step ECDF", ha="center", va="center", fontsize=9.2, color=BLK)
-    fig.text(0.55, 0.038, "(b) 6-Task Frozen Rank Bump Flow", ha="center", va="center", fontsize=9.2, color=BLK)
+    fig.text(0.55, 0.038, "(b) Dual-Freq & Non-DJI Forest Intervals (\u00b11 SE)", ha="center", va="center", fontsize=9.2, color=BLK)
     fig.text(0.88, 0.038, "(c) Non-DJI 15-Ckpt Boxplot", ha="center", va="center", fontsize=9.2, color=BLK)
     save_fig(fig, "fig5_frozen_extrapolation")
 
